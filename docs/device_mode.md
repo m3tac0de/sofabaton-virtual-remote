@@ -103,6 +103,7 @@ Each entry in `device_mode.layouts` supports these fields. The resolution order 
 | `show_activity` | boolean | Show the Device selector row, including its mode switch. The stored key keeps its Activity-mode name. | `true` |
 | `show_device_toggle` | boolean | Show the Activity/Device switch in the selector row. Does not disable Device mode. | `true` |
 | `show_dpad` | boolean | Show the Direction Pad. | `true` |
+| `show_touchpad` | boolean | Offer the Direction Pad's touchpad: a toggle on touchscreens with `show_dpad` on, or the touchpad on its own with `show_dpad` off. See [Touchpad](https://github.com/m3tac0de/sofabaton-virtual-remote#touchpad). | `true` |
 | `show_numpad` | boolean | Allow the X2 keypad when at least one numeric key is assigned. Independent of `show_dpad`. | `true` |
 | `show_nav` | boolean | Show Back, Home, and Menu. | `true` |
 | `show_volume` | boolean | Show Volume Up/Down and Mute. | `true` |

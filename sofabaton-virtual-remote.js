@@ -584,6 +584,7 @@ var LAYOUT_KEYS = [
   "show_colors",
   "show_abc",
   "show_numpad",
+  "show_touchpad",
   "show_macros_button",
   "show_favorites_button",
   "show_device_toggle",
@@ -617,6 +618,7 @@ var DEVICE_LAYOUT_KEYS = [
   "show_colors",
   "show_abc",
   "show_numpad",
+  "show_touchpad",
   "show_commands_button",
   "show_power_button",
   "show_device_toggle",
@@ -685,6 +687,7 @@ var DEVICE_LAYOUT_DEFAULTS = Object.freeze({
   show_colors: true,
   show_abc: true,
   show_numpad: true,
+  show_touchpad: true,
   show_commands_button: true,
   show_power_button: true,
   show_device_toggle: true,
@@ -919,45 +922,13 @@ function numpadEnabled(layout) {
   }
   return true;
 }
+function touchpadEnabled(layout) {
+  if (typeof layout?.show_touchpad === "boolean") {
+    return layout.show_touchpad;
+  }
+  return true;
+}
 var POWERED_OFF_LABELS = /* @__PURE__ */ new Set(["powered off", "powered_off", "off"]);
-var HARD_BUTTON_ID_MAP = {
-  up: ID.UP,
-  down: ID.DOWN,
-  left: ID.LEFT,
-  right: ID.RIGHT,
-  ok: ID.OK,
-  back: ID.BACK,
-  home: ID.HOME,
-  menu: ID.MENU,
-  volup: ID.VOL_UP,
-  voldn: ID.VOL_DOWN,
-  mute: ID.MUTE,
-  chup: ID.CH_UP,
-  chdn: ID.CH_DOWN,
-  guide: ID.GUIDE,
-  dvr: ID.DVR,
-  play: ID.PLAY,
-  exit: ID.EXIT,
-  rew: ID.REW,
-  pause: ID.PAUSE,
-  fwd: ID.FWD,
-  red: ID.RED,
-  green: ID.GREEN,
-  yellow: ID.YELLOW,
-  blue: ID.BLUE,
-  a: ID.A,
-  b: ID.B,
-  c: ID.C
-};
-var X2_ONLY_HARD_BUTTON_IDS = /* @__PURE__ */ new Set([
-  ID.C,
-  ID.B,
-  ID.A,
-  ID.EXIT,
-  ID.DVR,
-  ID.PLAY,
-  ID.GUIDE
-]);
 
 // remote-card/src/remote-card-strings.ts
 var REMOTE_CARD_STRINGS_EN = {
@@ -980,7 +951,10 @@ var REMOTE_CARD_STRINGS_EN = {
     switchToDeviceMode: "Switch to device mode",
     switchToActivityMode: "Switch to activity mode",
     deviceKeymapMissing: "This device's commands are not cached yet. Refresh this device in the Hub tab of the Sofabaton Control Panel, then reload the dashboard.",
+    deviceKeymapMissingServer: "This device is not in the hub's catalog. Refresh the hub in the Sofabaton control panel, then reload this page.",
     deviceKeymapError: "Could not load this device's commands.",
+    serverReadFailed: "Could not load hub data from the server. Check the connection and try again.",
+    controlRefused: "The command could not be completed. Try again.",
     poweredOff: "Powered Off",
     defaultLayout: "Default activity layout",
     activityFallback: (id) => `Activity ${id}`,
@@ -988,9 +962,63 @@ var REMOTE_CARD_STRINGS_EN = {
     pickerName: "Sofabaton Virtual Remote",
     pickerDescription: "A configurable remote for the Sofabaton X1, X1S and X2 integration."
   },
+  // The sidebar remote (docs/internal/sidebar-remote-plan.md): the panel
+  // chrome and the sheet titles. Key names reuse `keys`, drawer names and
+  // the powered-off label reuse `card`.
+  sidebar: {
+    title: "Virtual Remote",
+    controlPanel: "Control Panel",
+    hubMenu: "Choose a hub",
+    back: "Back",
+    hubReachable: "Reachable",
+    linkMissing: (name) => `The linked hub couldn\u2019t be found. Showing ${name}.`,
+    hubUnreachable: "Unreachable",
+    noHubs: "No Sofabaton hub is set up yet.",
+    hubUnavailable: "Hub unavailable",
+    remoteUnavailable: "The remote for this hub is unavailable.",
+    controlPanelLoadFailed: "Could not load the Control Panel. Reload the page to try again.",
+    activities: "Activities",
+    devices: "Devices",
+    allOff: "All off",
+    off: "Off",
+    modeToggle: "Switch between activities and devices",
+    numberPad: "Number pad",
+    touchpad: "Touchpad",
+    touchpadKeyboard: "Use the arrow keys to move and Enter for OK",
+    touchpadHelp: "Touchpad: swipe to move, tap for OK",
+    options: "Remote options",
+    navigation: "Navigation",
+    directionPad: "Direction pad",
+    showOnRemote: "Show on the remote",
+    abcButtons: "A, B and C buttons",
+    dvrExitButtons: "DVR and EXIT buttons",
+    colorButtons: "Color buttons",
+    pullHandle: "Open favorites and macros",
+    pullHandleCommands: "Open commands",
+    close: "Close",
+    pinToDock: (name) => `Pin ${name} to the dock`,
+    pinnedToDock: (name) => `${name}, pinned to the dock`,
+    dockShortcut: "Dock shortcut",
+    dockSwap: "Swap sides",
+    dockOnLeft: "On the left",
+    dockOnRight: "On the right",
+    unpin: "Unpin",
+    dockFull: "The dock is full",
+    dockIcon: "Icon",
+    starting: "Starting",
+    poweringOff: "Powering off",
+    working: "Working",
+    appConnected: "The Sofabaton app is connected",
+    operations: {
+      backup_restore: "Restoring backup",
+      cache_refresh: "Refreshing hub cache",
+      entity_sync: "Syncing with hub",
+      backup_export: "Creating backup",
+      wifi_deploy: "Syncing Wifi Commands"
+    }
+  },
   assist: {
     label: "Key capture",
-    start: "Start",
     waiting: "Waiting for keypress",
     exitEditMode: "Exit Edit mode to begin",
     captured: (label) => `Captured: ${label}`,
@@ -1039,18 +1067,8 @@ var REMOTE_CARD_STRINGS_EN = {
       theme: "Apply a theme to the card",
       use_background_override: "Customize background color",
       background_override: "Select background color",
-      show_activity: "Activity/device selector",
-      show_dpad: "Direction pad",
-      show_nav: "Back/Home/Menu keys",
-      show_mid: "Volume/Channel rockers",
-      show_media: "Playback",
-      show_colors: "Red/Green/Yellow/Blue",
-      show_abc: "A/B/C buttons",
-      show_macros_button: "Macros button",
-      show_favorites_button: "Favorites button",
       max_width: "Maximum card width (px)",
-      key_style: "Button style",
-      group_order: "Group order"
+      key_style: "Button style"
     },
     generalOptionsTitle: "General options",
     keyCapture: "Key capture",
@@ -1086,6 +1104,9 @@ var REMOTE_CARD_STRINGS_EN = {
     visibleRows: "Visible rows",
     moveGroupUp: (groupLabel2) => `Move ${groupLabel2} up`,
     moveGroupDown: (groupLabel2) => `Move ${groupLabel2} down`,
+    fewerVisibleRows: "Fewer visible rows",
+    moreVisibleRows: "More visible rows",
+    reorderGroupHandle: (groupLabel2) => `Reorder ${groupLabel2} (arrow keys)`,
     macros: "Macros",
     favorites: "Favorites",
     volume: "Volume",
@@ -1093,6 +1114,7 @@ var REMOTE_CARD_STRINGS_EN = {
     mediaControls: "Playback",
     dvr: "DVR",
     numpad: "Number pad",
+    touchpad: "Touchpad",
     resetDefaultLayout: "Reset layout",
     shortcutSlotLeft: "Left shortcut",
     shortcutSlotMiddle: "Middle shortcut",
@@ -1141,7 +1163,7 @@ var REMOTE_CARD_STRINGS_EN = {
     guide: "Guide",
     dvr: "DVR",
     play: "Play",
-    exit: "Exit",
+    exit: "EXIT",
     rew: "Rewind",
     pause: "Pause",
     fwd: "Fast forward",
@@ -1193,8 +1215,14 @@ function deepMerge(base, overlay) {
   }
   return out;
 }
+var REMOTE_CARD_LOCALE_ALIASES = {
+  "zh": "zh-hans",
+  "zh-cn": "zh-hans",
+  "zh-sg": "zh-hans"
+};
 function resolveTranslation(language) {
-  const lang = String(language || "").toLowerCase();
+  const raw = String(language || "").toLowerCase().replaceAll("_", "-");
+  const lang = REMOTE_CARD_LOCALE_ALIASES[raw] ?? (raw.startsWith("zh-hans-") ? "zh-hans" : raw);
   if (!lang) return null;
   if (TRANSLATIONS[lang]) return TRANSLATIONS[lang];
   const base = lang.split(/[-_]/)[0];
@@ -1243,18 +1271,19 @@ function layoutHasCustomOverride(config, selection) {
   const override = layouts[key] ?? (Number.isFinite(Number(selection)) ? layouts[Number(selection)] : null);
   return Boolean(override && typeof override === "object");
 }
-function layoutSelectionNote(config, selection) {
+function layoutSelectionNote(config, selection, strings = str()) {
+  const e6 = strings.editor;
   if (selection === "default") {
-    return str().editor.noteDefaultLayout;
+    return e6.noteDefaultLayout;
   }
   if (selection === DEVICE_DEFAULT_LAYOUT_KEY) {
-    return str().editor.noteDeviceDefaultLayout;
+    return e6.noteDeviceDefaultLayout;
   }
   const isDevice = isDeviceLayoutKey(selection);
   if (layoutHasCustomOverride(config, selection)) {
-    return isDevice ? str().editor.noteCustomDeviceLayout : str().editor.noteCustomActivityLayout;
+    return isDevice ? e6.noteCustomDeviceLayout : e6.noteCustomActivityLayout;
   }
-  return isDevice ? str().editor.noteUsingDeviceDefault : str().editor.noteUsingActivityDefault;
+  return isDevice ? e6.noteUsingDeviceDefault : e6.noteUsingActivityDefault;
 }
 function editorActivitiesFromState(state) {
   const list = state?.attributes?.activities;
@@ -1293,6 +1322,7 @@ var ACTIVITY_LAYOUT_DEFAULTS = Object.freeze({
   show_colors: true,
   show_abc: true,
   show_numpad: true,
+  show_touchpad: true,
   show_macros_button: true,
   show_favorites_button: true,
   show_device_toggle: true,
@@ -1418,8 +1448,8 @@ function resetEditorLayout(config, selection) {
   }
   return next;
 }
-function groupLabel(key) {
-  return str().groups[key] || key;
+function groupLabel(key, strings = str()) {
+  return strings.groups[key] || key;
 }
 function isGroupEnabled(config, selection, key) {
   const prop = GROUP_VISIBILITY_KEYS[key];
@@ -1505,6 +1535,12 @@ function numpadEnabledForEditor(config, selection) {
 }
 function numpadTogglePatch(enabled) {
   return { show_numpad: !!enabled };
+}
+function touchpadEnabledForEditor(config, selection) {
+  return touchpadEnabled(layoutConfigForSelection(config, selection));
+}
+function touchpadTogglePatch(enabled) {
+  return { show_touchpad: !!enabled };
 }
 function dvrTogglePatch(enabled) {
   return {
@@ -1623,6 +1659,12 @@ var REMOTE_CARD_CSS = `
            a drawer button from it is not a self-reference. */
         --sb-key-surface: color-mix(in srgb, var(--sb-tint-base) 8%, var(--ha-card-background, var(--card-background-color, var(--primary-background-color))));
         --sb-key-border: color-mix(in srgb, var(--sb-tint-base) 20%, transparent);
+        /* Dialog surface: HA's own ha-dialog chain, not the card surface.
+           Glass themes make --ha-card-background see-through and keep
+           the dialog surface readable (opaque, or translucent with a
+           --ha-dialog-surface-backdrop-filter blur). */
+        --sb-dialog-surface: var(--ha-dialog-surface-background, var(--mdc-theme-surface, var(--card-background-color, var(--primary-background-color, #fff))));
+        --sb-dialog-backdrop-filter: var(--ha-dialog-surface-backdrop-filter, none);
         /* Glossy: a vertical curve of the same tint (bright top, dark
            bottom) plus specular inset highlights. A gradient is legal here
            because every consumer puts the token in a background shorthand. */
@@ -1743,7 +1785,7 @@ var REMOTE_CARD_CSS = `
         border-right-color: var(--sb-panel-border);
       }
       .wrap--panels .mf-overlay {
-        background: var(--sb-panel-surface);
+        --sb-drawer-layer: var(--sb-panel-surface);
         border-color: var(--sb-panel-border);
       }
       /* drawer-up re-declares border-top with the divider colour at higher
@@ -2165,8 +2207,18 @@ var REMOTE_CARD_CSS = `
         left: 0;
         right: 0;
         z-index: 1; /* Lowered: Sits behind the buttons, above the remote body */
-        
-        background: var(--ha-card-background, var(--card-background-color, var(--primary-background-color)));
+
+        /* The drawer floats over the keys. Glass / iOS themes make the card
+           background translucent (alpha 0.3-0.4), which is fine for the card
+           over a wallpaper but lets the keys underneath show through the
+           drawer. Stack the same surface twice (0.3 becomes ~0.51, 0.4
+           ~0.64, an opaque colour stays pixel-identical) and blur what
+           remains: more layers made the dark glass themes' drawer read as
+           a black slab against their translucent card. */
+        --sb-drawer-layer: linear-gradient(
+          var(--ha-card-background, var(--card-background-color, var(--primary-background-color))),
+          var(--ha-card-background, var(--card-background-color, var(--primary-background-color))));
+        background: var(--sb-drawer-layer), var(--sb-drawer-layer);
         border: 1px solid var(--divider-color);
         border-top: none; 
         border-bottom-left-radius: var(--sb-group-radius);
@@ -2177,8 +2229,12 @@ var REMOTE_CARD_CSS = `
         transform: scaleY(0);
         opacity: 0;
         pointer-events: none;
-        transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease;
-        
+        /* The blur lives on .open only (a closed drawer with a backdrop
+           filter changes how the card's text rasterises); the delay keeps
+           it through the closing fade. */
+        transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease,
+          -webkit-backdrop-filter 0s 0.25s, backdrop-filter 0s 0.25s;
+
         max-height: 350px;
         overflow-y: auto;
         padding: 12px;
@@ -2208,6 +2264,9 @@ var REMOTE_CARD_CSS = `
         transform: scaleY(1);
         opacity: 1;
         pointer-events: auto;
+        -webkit-backdrop-filter: blur(20px);
+        backdrop-filter: blur(20px);
+        transition: transform 0.25s cubic-bezier(0.4, 0, 0.2, 1), opacity 0.2s ease;
       }
 
       /* Device mode: power key sharing the commands strip row. The
@@ -2307,8 +2366,17 @@ var REMOTE_CARD_CSS = `
         padding: 8px 0;
       }
 
-      /* Drawer buttons (Macros/Favorites) */
+      /* Drawer buttons (Macros/Favorites). They sit on the drawer panel,
+         which is the card surface, so with flat keys an ha-card at the card
+         colour would only be separated by its border, and iOS / Material
+         You / glass themes set --ha-card-border-width to 0: the buttons
+         vanished into the panel. Raise them unconditionally with the
+         key-style tint and floored border (the key_style rules above
+         re-point the same tokens for tinted / elevated / glossy). */
       .drawer-btn {
+        --ha-card-background: var(--sb-key-surface);
+        --ha-card-border-color: var(--sb-key-border);
+        --ha-card-border-width: 1px;
         height: 50px !important;
         font-size: 13px !important;
         border-radius: var(--sb-group-radius) !important;
@@ -2322,6 +2390,11 @@ var REMOTE_CARD_CSS = `
       .drawer-btn .name,
       .drawer-btn__icon {
         color: var(--sb-key-label-color, var(--primary-color));
+      }
+      /* A name that wraps to a second line inherited the page's ~1.5
+         line-height; tighten it so two lines still sit as one label. */
+      .drawer-btn .name {
+        line-height: 1.15;
       }
 
       /* Hover/press overlay  */
@@ -2542,6 +2615,188 @@ var REMOTE_CARD_CSS = `
         opacity: 0;
         pointer-events: none;
       }
+      /* Touchpad face (sidebar/sidebar-touchpad.ts): the whole D-pad group is
+         the pad, edge to edge, on the group's own surface and border; the
+         toggles sit on top of it in the corners. The keys face stays in flow,
+         invisible, to keep the height, so the rows below never move. Swapped
+         in place by the bottom-left toggle; the keypad still flips over it. */
+      .dpad-face--touch {
+        position: absolute;
+        inset: 0;
+        border-radius: inherit;
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      .dpad--touch .dpad-face--keys {
+        opacity: 0;
+        visibility: hidden;
+      }
+      .dpad--touch .dpad-face--touch {
+        opacity: 1;
+        visibility: visible;
+        pointer-events: auto;
+      }
+      .dpad--touch.dpad--numpad-open .dpad-face--touch {
+        transform: rotateX(180deg);
+        opacity: 0;
+      }
+      .dpad-touchpad {
+        position: absolute;
+        inset: 0;
+        overflow: hidden;
+        border-radius: inherit;
+        color: var(--sb-key-label-color, var(--primary-color));
+        cursor: pointer;
+        outline: none;
+        /* Every gesture on the pad is the card's: no scroll, zoom, selection,
+           callout or tap highlight (a phone's WebView paints that over the
+           whole box). */
+        touch-action: none;
+        user-select: none;
+        -webkit-user-select: none;
+        -webkit-touch-callout: none;
+        -webkit-tap-highlight-color: transparent;
+      }
+      .dpad-touchpad::before {
+        content: "";
+        position: absolute;
+        inset: 0;
+        background: var(--sb-overlay-press, color-mix(in srgb, var(--primary-text-color, #000) 18%, transparent));
+        opacity: 0;
+        transition: opacity 120ms ease;
+        pointer-events: none;
+      }
+      .dpad-touchpad.pressed::before {
+        opacity: 0.5;
+      }
+      .dpad-touchpad:focus-visible {
+        outline: 2px solid color-mix(in srgb, var(--primary-color, #03a9f4) 55%, transparent);
+        outline-offset: -2px;
+      }
+      /* Nothing to send (powered off, nothing bound, the card busy): dimmed and
+         as dead as the D-pad's disabled keys, no press and no pointer cursor. */
+      .dpad-touchpad.off {
+        opacity: 0.45;
+        pointer-events: none;
+        cursor: default;
+      }
+      /* A bound direction's caret stays quieter than a D-pad arrow (the pad is
+         one surface, not four keys) but well clear of an unbound one: at 0.35
+         a bound caret read as a disabled key. */
+      .tp-hint {
+        position: absolute;
+        display: grid;
+        opacity: 0.55;
+        pointer-events: none;
+        --mdc-icon-size: clamp(20px, 6cqw, 30px);
+        transition: opacity 160ms ease, translate 160ms ease;
+      }
+      .tp-hint--up { left: 50%; top: 14px; translate: -50% 0; }
+      .tp-hint--down { left: 50%; bottom: 14px; translate: -50% 0; }
+      .tp-hint--left { top: 50%; left: 16px; translate: 0 -50%; }
+      .tp-hint--right { top: 50%; right: 16px; translate: 0 -50%; }
+      .tp-hint.off { opacity: 0.22; }
+      .dpad-touchpad[data-dir="up"] .tp-hint--up { opacity: 0.95; translate: -50% -3px; }
+      .dpad-touchpad[data-dir="down"] .tp-hint--down { opacity: 0.95; translate: -50% 3px; }
+      .dpad-touchpad[data-dir="left"] .tp-hint--left { opacity: 0.95; translate: -3px -50%; }
+      .dpad-touchpad[data-dir="right"] .tp-hint--right { opacity: 0.95; translate: 3px -50%; }
+      /* OK: the D-pad's language-neutral circle, as a ring "tap here". */
+      .tp-ok {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        width: clamp(18px, 6cqw, 28px);
+        height: clamp(18px, 6cqw, 28px);
+        translate: -50% -50%;
+        border-radius: 50%;
+        border: 2px solid currentColor;
+        opacity: 0.45;
+        pointer-events: none;
+      }
+      .tp-ok.off { opacity: 0.15; }
+      /* A step's mark: an arc that travels from the centre towards the swipe's
+         edge; a tap's mark: a ring from the fingertip. */
+      .tp-wave {
+        position: absolute;
+        border-radius: 50%;
+        border: 2px solid transparent;
+        border-top-color: var(--primary-color);
+        pointer-events: none;
+        opacity: 0;
+        --sb-wave-rot: 0deg;
+        animation: tp-wave 520ms cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+      }
+      .tp-wave[data-dir="right"] { --sb-wave-rot: 90deg; }
+      .tp-wave[data-dir="down"] { --sb-wave-rot: 180deg; }
+      .tp-wave[data-dir="left"] { --sb-wave-rot: 270deg; }
+      .tp-wave.err { border-top-color: var(--error-color, #db4437); }
+      @keyframes tp-wave {
+        from { transform: rotate(var(--sb-wave-rot)) translateY(0) scale(0.5); opacity: 0.75; }
+        to { transform: rotate(var(--sb-wave-rot)) translateY(calc(-1 * var(--sb-wave-travel, 40px))) scale(1); opacity: 0; }
+      }
+      .tp-ring {
+        position: absolute;
+        width: 60px;
+        height: 60px;
+        border-radius: 50%;
+        border: 2px solid var(--primary-color);
+        pointer-events: none;
+        animation: tp-ring 520ms cubic-bezier(0.2, 0.7, 0.3, 1) forwards;
+      }
+      @keyframes tp-ring {
+        from { transform: scale(0.55); opacity: 0.55; }
+        to { transform: scale(1.9); opacity: 0; }
+      }
+      /* The touchpad toggle: the number pad toggle's twin, in the bottom-left
+         dead corner. Its icon shows the face it switches to. */
+      .dpad-touch-toggle {
+        position: absolute;
+        left: 2px;
+        bottom: 2px;
+        z-index: 2;
+        box-sizing: content-box;
+        width: clamp(26px, 7cqw, 34px);
+        height: clamp(26px, 7cqw, 34px);
+        margin: 0;
+        padding: 8px;
+        display: inline-flex;
+        align-items: center;
+        justify-content: center;
+        border-radius: 50%;
+        border: 0;
+        background: transparent;
+        color: var(--sb-key-label-color, var(--primary-color));
+        opacity: 0.45;
+        cursor: pointer;
+        --mdc-icon-size: 16px;
+        font-size: 16px;
+        line-height: 1;
+        -webkit-tap-highlight-color: transparent;
+        transition: opacity 200ms ease;
+      }
+      .dpad-touch-toggle::before {
+        content: "";
+        position: absolute;
+        inset: 8px;
+        border-radius: 50%;
+        border: 1px solid currentColor;
+        pointer-events: none;
+      }
+      .dpad-touch-toggle:hover,
+      .dpad-touch-toggle:focus-visible {
+        opacity: 0.85;
+        outline: none;
+      }
+      .dpad--numpad-open .dpad-touch-toggle {
+        opacity: 0;
+        pointer-events: none;
+      }
+      /* Over the touchpad both toggles sit on the pad's corners: keep them above it. */
+      .dpad--touch .dpad-numpad-toggle {
+        z-index: 2;
+      }
+
       /* D-pad off, number pad on: the keypad is the group. */
       .dpad--numpad-only {
         perspective: none;
@@ -2562,8 +2817,14 @@ var REMOTE_CARD_CSS = `
       }
       @media (prefers-reduced-motion: reduce) {
         .dpad-face,
-        .dpad-numpad-toggle {
+        .dpad-numpad-toggle,
+        .dpad-touch-toggle,
+        .tp-hint {
           transition: none;
+        }
+        .tp-wave,
+        .tp-ring {
+          animation-duration: 1ms;
         }
       }
 
@@ -2782,7 +3043,9 @@ var REMOTE_CARD_CSS = `
 
       .sb-modal__dialog {
         width: min(420px, 90vw);
-        background: var(--ha-card-background, var(--card-background-color, var(--primary-background-color)));
+        background: var(--sb-dialog-surface, var(--ha-dialog-surface-background, var(--mdc-theme-surface, var(--card-background-color, var(--primary-background-color, #fff)))));
+        -webkit-backdrop-filter: var(--sb-dialog-backdrop-filter, none);
+        backdrop-filter: var(--sb-dialog-backdrop-filter, none);
         color: var(--primary-text-color);
         border-radius: 16px;
         border: 1px solid var(--divider-color);
@@ -2838,15 +3101,6 @@ var REMOTE_CARD_CSS = `
       }
     `;
 var REMOTE_CARD_EDITOR_CSS = `
-          .sb-modal { position: fixed; inset: 0; display: none; align-items: center; justify-content: center; background: rgba(0, 0, 0, 0.45); z-index: 9999; }
-          .sb-modal.open { display: flex; }
-          .sb-modal__dialog { width: min(560px, 92vw); max-height: 90vh; overflow: auto; background: var(--ha-card-background, var(--card-background-color, var(--primary-background-color))); color: var(--primary-text-color); border-radius: 16px; border: 1px solid var(--divider-color); padding: 16px; display: grid; gap: 12px; box-shadow: 0 18px 40px rgba(0, 0, 0, 0.35); }
-          .sb-modal__header { display: flex; align-items: center; justify-content: space-between; gap: 10px; }
-          .sb-modal__title { font-weight: 700; font-size: 18px; }
-          .sb-modal__close { border: none; background: transparent; color: inherit; cursor: pointer; font-size: 22px; line-height: 1; }
-          .sb-modal__text { font-size: 15px; line-height: 1.5; opacity: 0.95; }
-          .sb-modal__optout { display: flex; align-items: center; gap: 8px; font-size: 14px; }
-          .sb-modal__actions { display: flex; gap: 8px; justify-content: flex-end; }
           .sb-exp { border: 1px solid var(--divider-color); border-radius: 12px; overflow: visible; }
           .sb-exp-hdr { width: 100%; display:flex; align-items:center; justify-content:space-between; gap: 10px; padding: 12px; background: var(--ha-card-background, transparent); border: 0; cursor: pointer; transition: background-color 120ms ease; }
           .sb-exp-hdr-left { display:flex; align-items:center; gap: 10px; min-width: 0; }
@@ -2855,10 +3109,14 @@ var REMOTE_CARD_EDITOR_CSS = `
           .sb-exp-collapsed .sb-exp-body { display: none; }
           .sb-exp:not(.sb-exp-collapsed) > .sb-exp-hdr { background: var(--secondary-background-color, var(--ha-card-background, var(--card-background-color))); border-radius: 12px 12px 0 0; }
                     
-          .sb-layout-title { font-weight: 600; margin: 10px 0 6px; }
           .sb-layout-card { border: 1px solid var(--divider-color); border-radius: 12px; padding: 10px; }
           .sb-layout-row { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 0; }
           .sb-layout-row-order { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+          /* The X2's D-pad row: Direction pad and Number pad, Touchpad on a
+             second line under the Direction pad (the move controls stay on
+             the first). */
+          .sb-layout-row-order--three { row-gap: 8px; }
+          .sb-layout-row-order--three > .sb-layout-cell-below { grid-column: 1; grid-row: 2; min-width: 0; }
           /* The two "Default ... layout" entries act as section heads in the
              layout selector: a tinted background plus a colored bottom
              border split the list into its activity and device sections.
@@ -2904,10 +3162,10 @@ var REMOTE_CARD_EDITOR_CSS = `
           .sb-row-menu-btn { color: var(--secondary-text-color); }
           .sb-row-menu-btn ha-icon { --mdc-icon-size: 20px; }
           .sb-row-menu-btn.is-open { border-color: var(--primary-color); color: var(--primary-color); box-shadow: 0 0 0 1px var(--primary-color) inset; }
-          .sb-row-menu-panel { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 10px; margin: 2px 0 4px; border: 1px solid var(--divider-color); border-radius: 10px; padding: 10px 12px; background: rgba(var(--rgb-primary-text-color, 0, 0, 0), 0.04); }
+          .sb-row-menu-panel { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 10px; margin: 2px 0 4px; border: 1px solid var(--divider-color); border-radius: 10px; padding: 10px 12px; background: rgba(var(--rgb-primary-text-color, 0, 0, 0), 0.04); background: color-mix(in srgb, var(--primary-text-color) 4%, transparent); }
           /* These labels explain the switch next to them \u2014 translations can be long, so wrap instead of ellipsing. */
           .sb-row-menu-panel .sb-layout-switch-label { white-space: normal; overflow: visible; text-overflow: clip; }
-          .sb-mf-rows-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; background: rgba(var(--rgb-primary-text-color, 0, 0, 0), 0.04); border: 1px solid var(--divider-color); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
+          .sb-mf-rows-row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 12px; align-items: center; background: rgba(var(--rgb-primary-text-color, 0, 0, 0), 0.04); background: color-mix(in srgb, var(--primary-text-color) 4%, transparent); border: 1px solid var(--divider-color); border-radius: 10px; padding: 8px 12px; margin: 8px 0; }
           /* This label explains the switch next to it \u2014 translations can be long, so wrap instead of ellipsing. */
           .sb-mf-rows-row .sb-layout-switch-label { white-space: normal; overflow: visible; text-overflow: clip; }
           .sb-mf-rows-row + .sb-layout-row { border-top: 0; }
@@ -2919,6 +3177,7 @@ var REMOTE_CARD_EDITOR_CSS = `
           .sb-move-wrap { display:flex; flex-direction:row; align-items:center; gap:6px; justify-self: end; }
           .sb-drag-handle { width: 32px; height: 32px; display: inline-flex; align-items: center; justify-content: center; justify-self: end; color: var(--secondary-text-color); cursor: grab; touch-action: none; }
           .sb-drag-handle:active { cursor: grabbing; }
+          .sb-drag-handle:focus-visible { outline: 2px solid var(--primary-color); outline-offset: 1px; border-radius: 8px; }
           .sb-drag-handle ha-icon { --mdc-icon-size: 20px; }
           /* Shortcuts slot editing on the group-order row: the three mini
              slot buttons fill the row's second cell; the open slot's panel
@@ -2934,7 +3193,7 @@ var REMOTE_CARD_EDITOR_CSS = `
           .sb-shortcut-slot.is-configured { border-style: solid; }
           .sb-shortcut-slot.is-open { border-color: var(--primary-color); box-shadow: 0 0 0 1px var(--primary-color) inset; }
           .sb-shortcut-slot.is-open::after { content: ""; position: absolute; top: 100%; left: 50%; transform: translateX(-50%); border: 5px solid transparent; border-top-color: var(--primary-color); pointer-events: none; }
-          .sb-shortcut-panel { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 10px; margin: 2px 0 4px; border: 1px solid var(--divider-color); border-radius: 10px; padding: 10px 12px; background: rgba(var(--rgb-primary-text-color, 0, 0, 0), 0.04); }
+          .sb-shortcut-panel { grid-column: 1 / -1; display: flex; flex-direction: column; gap: 10px; margin: 2px 0 4px; border: 1px solid var(--divider-color); border-radius: 10px; padding: 10px 12px; background: rgba(var(--rgb-primary-text-color, 0, 0, 0), 0.04); background: color-mix(in srgb, var(--primary-text-color) 4%, transparent); }
           .sb-shortcut-panel ha-form { display: block; }
           .sb-shortcut-panel-footer { display: flex; justify-content: flex-end; }
           .sb-shortcut-note { font-size: 12px; color: var(--secondary-text-color); line-height: 1.35; }
@@ -2973,104 +3232,15 @@ var REMOTE_CARD_EDITOR_CSS = `
             --mdc-typography-body2-line-height: 1.3;
             --ha-font-size-m: 13px;
           }
-          .sb-command-sync-row { margin: 0 0 12px; border: 1px solid var(--divider-color); border-radius: 12px; padding: 10px 12px; display:flex; align-items:center; justify-content:space-between; gap: 10px; }
-          .sb-command-sync-row-running { border-color: var(--primary-color); background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.10); background: color-mix(in srgb, var(--primary-color) 10%, transparent); }
-          .sb-command-sync-row-error { border-color: var(--error-color); background: rgba(var(--rgb-error-color, 219, 68, 55), 0.10); background: color-mix(in srgb, var(--error-color) 10%, transparent); }
-          .sb-command-sync-row-ok { border-color: var(--success-color, #22c55e); border-color: color-mix(in srgb, var(--success-color, #22c55e) 70%, var(--divider-color)); background: rgba(34, 197, 94, 0.12); background: color-mix(in srgb, var(--success-color, #22c55e) 12%, transparent); }
-          .sb-command-sync-message-wrap { display:flex; align-items:center; gap: 8px; min-width: 0; }
-          .sb-command-sync-message-wrap ha-icon { --mdc-icon-size: 18px; color: var(--secondary-text-color); }
-          .sb-command-sync-row-ok .sb-command-sync-message-wrap ha-icon { color: var(--success-color, #22c55e); }
-          .sb-command-sync-row-error .sb-command-sync-message-wrap ha-icon { color: var(--error-color); }
-          .sb-command-sync-row-running .sb-command-sync-message-wrap ha-icon { color: var(--primary-color); }
-          .sb-command-sync-message { font-size: 13px; color: var(--secondary-text-color); }
-          .sb-command-sync-btn { border: 1px solid var(--primary-color); border-radius: 10px; min-height: 34px; padding: 0 12px; background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.18); background: color-mix(in srgb, var(--primary-color) 18%, transparent); color: var(--primary-text-color); cursor: pointer; white-space: nowrap; transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease, transform 80ms ease; }
-          .sb-command-sync-btn:hover { background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.28); background: color-mix(in srgb, var(--primary-color) 28%, transparent); border-color: var(--primary-color); border-color: color-mix(in srgb, var(--primary-color) 85%, #000); }
-          .sb-command-sync-btn:active { transform: translateY(1px); }
-          .sb-command-sync-btn:focus-visible { outline: none; box-shadow: 0 0 0 2px rgba(var(--rgb-primary-color, 3, 169, 244), 0.45); box-shadow: 0 0 0 2px color-mix(in srgb, var(--primary-color) 45%, transparent); }
-          .sb-command-sync-btn[disabled],
-          .sb-command-sync-btn.sb-command-sync-btn-static { opacity: 0.6; cursor: default; transform: none; pointer-events: none; }
-          .sb-command-sync-btn.sb-command-sync-btn-static { display: inline-flex; align-items: center; }
-          .sb-command-grid { display:grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 12px; }
-          .sb-command-slot-btn { position: relative; border: 1px solid var(--divider-color); border-radius: 12px; min-height: 108px; cursor: pointer; padding: 0; text-align: start; display:flex; flex-direction:column; overflow: hidden; background: var(--ha-card-background, var(--card-background-color)); }
-          .sb-command-slot-btn:hover { border-color: var(--primary-color); }
-          .sb-command-slot-main { position: relative; display:flex; align-items:flex-start; gap: 8px; padding: 14px 12px 10px; min-width: 0; }
-                    .sb-command-slot-icon-wrap { width: 20px; min-width: 20px; min-height: 20px; display:flex; align-items:center; justify-content:center; }
-          .sb-command-slot-icon-wrap ha-icon { --mdc-icon-size: 20px; color: var(--state-icon-color); }
-          .sb-command-slot-name { font-weight: 700; font-size: 16px; line-height: 1.15; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--primary-text-color); }
-          .sb-command-slot-meta { margin-top: 3px; font-size: 12px; color: var(--secondary-text-color); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; display:flex; align-items:center; gap: 4px; }
-          .sb-command-slot-favorite { color: var(--error-color); display:inline-flex; }
-          .sb-command-slot-favorite ha-icon { --mdc-icon-size: 14px; }
-          .sb-command-slot-meta-icon { color: var(--state-icon-color); display:inline-flex; }
-          .sb-command-slot-meta-icon ha-icon { --mdc-icon-size: 14px; }
-          .sb-command-slot-text-wrap { min-width: 0; padding-top: 1px; flex: 1; }
-          .sb-command-slot-clear { position: absolute; top: 8px; inset-inline-end: 8px; width: 26px; height: 26px; min-width: 26px; border-radius: 8px; border: 1px solid var(--divider-color); background: var(--ha-card-background, var(--card-background-color)); color: var(--secondary-text-color); display:inline-flex; align-items:center; justify-content:center; padding: 0; cursor: pointer; z-index: 1; opacity: 0.9; }
-          .sb-command-slot-clear:hover { opacity: 1; border-color: var(--primary-color); }
-          .sb-command-slot-clear ha-icon { --mdc-icon-size: 16px; }
-          .sb-command-slot-action-btn { margin: 0 10px 10px; border: 1px solid var(--divider-color); border-radius: 10px; min-height: 44px; width: auto; background: var(--secondary-background-color, var(--ha-card-background, var(--card-background-color))); color: var(--primary-text-color); font-size: 14px; font-weight: 500; line-height: 1.2; text-align: start; padding: 10px 12px; cursor: pointer; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; transition: background-color 120ms ease, border-color 120ms ease, box-shadow 120ms ease, transform 80ms ease; }
-          .sb-command-slot-action-btn:hover { border-color: var(--primary-color); background: var(--ha-card-background, var(--card-background-color)); }
-          .sb-command-slot-action-btn:active { transform: translateY(1px); }
-          .sb-command-slot-action-btn:focus-visible { outline: none; box-shadow: 0 0 0 2px var(--primary-color); }
-          .sb-command-slot-confirm { padding: 14px 12px 10px; display:flex; flex-direction:column; }
-          .sb-command-slot-confirm-title { font-weight: 700; font-size: 16px; line-height: 1.15; color: var(--primary-text-color); }
-          .sb-command-slot-confirm-sub { margin-top: 1px; font-size: 12px; color: var(--secondary-text-color); }
-          .sb-command-slot-confirm-actions { display:grid; grid-template-columns: 1fr 1fr; gap: 8px; margin: 0 10px 10px; }
-          .sb-command-slot-confirm-actions .sb-command-slot-action-btn { margin: 0; text-align: center; justify-content: center; display:flex; align-items:center; }
-          .sb-command-slot-empty { border-color: var(--divider-color); background: var(--secondary-background-color, var(--ha-card-background, var(--card-background-color))); }
-          .sb-command-slot-empty .sb-command-slot-main { gap: 12px; align-items: center; justify-content: center; flex-direction: column; }
-          .sb-command-slot-empty .sb-command-slot-empty-text { font-size: 64px; line-height: 1; color: var(--secondary-text-color); display:inline-flex; align-items:center; justify-content:center; opacity: 0.8; }
-          .sb-command-slot-empty .sb-command-slot-name { font-size: 18px; font-weight: 500; text-align: center; color: var(--secondary-text-color); }
-          .sb-command-modal { position: fixed; inset: 0; z-index: 9999; background: rgba(0,0,0,0.52); display:none; align-items:center; justify-content:center; padding: 18px; }
-          .sb-command-modal.open { display:flex; }
-          .sb-command-dialog { width: min(640px, 100%); max-height: min(680px, 100%); background: var(--ha-card-background, var(--card-background-color, var(--primary-background-color))); color: var(--primary-text-color); border-radius: 16px; border: 1px solid var(--divider-color); display:flex; flex-direction:column; overflow:hidden; box-shadow: var(--ha-card-box-shadow, 0 8px 28px rgba(0,0,0,0.28)); }
-          .sb-command-dialog-header { display:flex; align-items:center; justify-content:space-between; gap: 10px; padding: 14px 16px; border-bottom: 1px solid var(--divider-color); }
-          .sb-command-dialog-title { font-size: 16px; font-weight: 700; }
-          .sb-command-dialog-close { border: 0; background: transparent; cursor: pointer; color: inherit; display:flex; align-items:center; justify-content:center; }
-          .sb-command-dialog-body { padding: 16px; display:flex; flex-direction:column; gap: 12px; overflow:auto; }
-          .sb-command-dialog-footer { display:flex; align-items:center; justify-content:space-between; gap: 10px; padding: 12px 16px; border-top: 1px solid var(--divider-color); }
-          .sb-command-dialog-footer-note { font-size: 13px; color: var(--error-color); text-align: start; }
-          .sb-command-dialog-footer-actions { display:flex; align-items:center; justify-content:flex-end; gap: 8px; margin-inline-start: auto; }
-          .sb-command-dialog-btn { border: 1px solid var(--divider-color); border-radius: 10px; min-height: 36px; padding: 0 12px; background: var(--ha-card-background, var(--card-background-color)); color: var(--primary-text-color); cursor: pointer; font-size: 14px; }
-          .sb-command-dialog-btn:hover { border-color: var(--primary-color); }
-          .sb-command-dialog-btn-primary { border-color: var(--primary-color); background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.18); background: color-mix(in srgb, var(--primary-color) 18%, transparent); }
-          .sb-hub-version-warn-btn { all: unset; cursor: pointer; text-decoration: underline; display: block; }
-          .sb-hub-version-chip-row { display: flex; gap: 8px; flex-wrap: wrap; }
-          .sb-hub-version-chip { border: 1px solid var(--divider-color); border-radius: 20px; padding: 4px 14px; background: transparent; color: var(--primary-text-color); cursor: pointer; font-size: 13px; }
-          .sb-hub-version-chip.active { border-color: var(--primary-color); background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.18); background: color-mix(in srgb, var(--primary-color) 18%, transparent); }
-          .sb-command-dialog-note { border: 1px solid var(--divider-color); border: 1px solid color-mix(in srgb, var(--info-color, var(--primary-color)) 42%, var(--divider-color)); border-radius: 12px; padding: 12px; background: var(--ha-card-background, var(--card-background-color)); background: color-mix(in srgb, var(--info-color, var(--primary-color)) 12%, var(--ha-card-background, var(--card-background-color))); color: var(--primary-text-color); font-size: 13px; line-height: 1.45; display:flex; align-items:flex-start; gap:10px; }
-          .sb-command-dialog-note::before { content: ""; width: 18px; height: 18px; border-radius: 50%; background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.22); background: color-mix(in srgb, var(--info-color, var(--primary-color)) 22%, transparent); flex: 0 0 18px; margin-top: 1px; }
-          .sb-command-config-block { border: 1px solid var(--divider-color); border-radius: 12px; padding: 12px; display:flex; flex-direction:column; gap:12px; }
-          .sb-command-input-row { display:flex; flex-direction:column; gap:6px; }
-          .sb-command-input-label { font-size: 12px; opacity: 0.78; }
-          .sb-command-name-field { width: 100%; }
-          .sb-command-input-select { border: 1px solid var(--divider-color); border-radius: 999px; background: var(--ha-card-background, transparent); color: inherit; min-height: 40px; padding: 6px 12px; }
-          .sb-command-checkbox { width: 100%; border: 0; background: transparent; padding: 0; display:flex; align-items:center; justify-content:space-between; gap:10px; font-size: 13px; cursor: pointer; color: inherit; }
-          .sb-command-checkbox-icon { width: 26px; height: 26px; border-radius: 50%; border: 1px solid var(--divider-color); background: var(--ha-card-background, rgba(0, 0, 0, 0.12)); background: color-mix(in srgb, var(--ha-card-background, transparent) 88%, #000); display:flex; align-items:center; justify-content:center; transition: background-color 120ms ease, border-color 120ms ease; }
-          .sb-command-checkbox-icon ha-icon { --mdc-icon-size: 16px; }
-          .sb-command-checkbox-left { display:flex; align-items:center; gap:10px; }
-          .sb-command-checkbox.sb-command-favorite-active .sb-command-checkbox-icon { border-color: var(--primary-color); background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.20); background: color-mix(in srgb, var(--primary-color) 20%, transparent); }
-          .sb-command-helper { font-size: 12px; opacity: 0.8; margin-top: 2px; }
-          .sb-command-activity-chip-row { display:flex; flex-wrap:wrap; gap:8px; }
-          .sb-command-activity-chip { border: 1px solid var(--divider-color); border-radius: 999px; background: var(--ha-card-background, rgba(0, 0, 0, 0.1)); background: color-mix(in srgb, var(--ha-card-background, transparent) 90%, #000); color: inherit; padding: 6px 12px; cursor: pointer; }
-          .sb-command-activity-chip.active { background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.20); background: color-mix(in srgb, var(--primary-color) 20%, transparent); border-color: var(--primary-color); }
-          .sb-command-action-wrap { display:flex; flex-direction:column; gap:8px; }
-          .sb-command-action-tabs { display:flex; gap:8px; }
-          .sb-command-action-tab { border: 1px solid var(--divider-color); border-radius: 999px; background: var(--ha-card-background, rgba(0, 0, 0, 0.1)); background: color-mix(in srgb, var(--ha-card-background, transparent) 90%, #000); color: inherit; padding: 8px 12px; cursor:pointer; font: inherit; }
-          .sb-command-action-tab.active { border-color: var(--primary-color); background: rgba(var(--rgb-primary-color, 3, 169, 244), 0.18); background: color-mix(in srgb, var(--primary-color) 18%, transparent); }
-          .sb-command-dialog-body ha-textfield,
-          .sb-command-dialog-body ha-selector { width: 100%; }
           @media (max-width: 760px) {
-            .sb-command-grid { grid-template-columns: 1fr; }
           }
           @media (max-width: 700px) {
-            .sb-command-modal { padding: max(env(safe-area-inset-top), 8px) 0 0; align-items: flex-start; }
-            .sb-command-dialog { width: 100%; max-height: 100%; border-radius: 0 0 16px 16px; }
-            .sb-command-dialog-footer { padding-bottom: max(env(safe-area-inset-bottom), 12px); }
           }
         `;
 
 // remote-card/src/remote-card-shared.ts
 var CARD_NAME = "Sofabaton Virtual Remote";
-var CARD_VERSION = "0.2.5";
+var CARD_VERSION = "0.3.0";
 var KEY_CAPTURE_HELP_URL = "https://github.com/m3tac0de/sofabaton-virtual-remote/blob/main/docs/keycapture.md";
 var LOG_ONCE_KEY = `__${CARD_NAME}_logged__`;
 var AUTOMATION_ASSIST_SESSION_KEY = "__sofabatonAutomationAssistSession__";
@@ -3282,10 +3452,10 @@ var computeSubFormLabel = (schema) => {
   return schema.name;
 };
 var computeSubFormHelper = (schema) => schema.name === INITIAL_VIEW_FIELD ? str().editor.initialViewHelper : void 0;
-function longPressGroupLabel(group) {
-  if (group === "volume") return str().editor.volume;
-  if (group === "channel") return str().editor.channel;
-  if (group === "dpad") return str().groups.dpad || group;
+function longPressGroupLabel(group, strings = str()) {
+  if (group === "volume") return strings.editor.volume;
+  if (group === "channel") return strings.editor.channel;
+  if (group === "dpad") return strings.groups.dpad || group;
   return group;
 }
 function renderGeneralOptionsSection(params) {
@@ -3820,7 +3990,7 @@ function renderSwitchItem(text, checked, onSet, disabled = false) {
   };
   return b2`
     <div class="sb-layout-switch-item${disabled ? " is-disabled" : ""}">
-      <ha-switch .checked=${checked} .disabled=${disabled} @change=${onChange}></ha-switch>
+      <ha-switch aria-label=${text} .checked=${checked} .disabled=${disabled} @change=${onChange}></ha-switch>
       <div class="sb-layout-switch-label">${text}</div>
     </div>
   `;
@@ -3877,12 +4047,13 @@ function renderGroupOrderSection(params) {
   )}
     </ha-select>
   `;
-  const stepButton = (icon, delta) => {
+  const stepButton = (icon, delta, label) => {
     const disabled = !params.asRows || delta < 0 && params.visibleRows <= MIN_ROW_VISIBLE_ROWS || delta > 0 && params.visibleRows >= MAX_ROW_VISIBLE_ROWS;
     return b2`
       <button
         type="button"
         class="sb-icon-btn"
+        aria-label=${label}
         .disabled=${disabled}
         @click=${(ev) => {
       stopEvent(ev);
@@ -3903,6 +4074,7 @@ function renderGroupOrderSection(params) {
     <div class="sb-layout-row sb-mf-rows-row">
       <div class="sb-layout-switch-item">
         <ha-switch
+          aria-label=${params.isDeviceSelection ? str().editor.commandsAsRows : str().editor.macrosFavoritesAsRows}
           .checked=${params.asRows}
           @change=${(ev) => {
     stopEvent(ev);
@@ -3919,9 +4091,9 @@ function renderGroupOrderSection(params) {
       >
         <div class="sb-layout-switch-label">${str().editor.visibleRows}</div>
         <div class="sb-rows-stepper">
-          ${stepButton("mdi:minus", -1)}
+          ${stepButton("mdi:minus", -1, str().editor.fewerVisibleRows)}
           <div class="sb-rows-value">${String(params.visibleRows)}</div>
-          ${stepButton("mdi:plus", 1)}
+          ${stepButton("mdi:plus", 1, str().editor.moreVisibleRows)}
         </div>
       </div>
     </div>
@@ -3965,8 +4137,27 @@ function renderGroupOrderSection(params) {
   `;
   const moveControl = (key, index) => {
     if (params.sortableReady) {
+      const last = params.visibleOrder.length - 1;
       return b2`
-        <div class="sb-drag-handle" aria-hidden="true">
+        <div
+          class="sb-drag-handle"
+          role="button"
+          tabindex="0"
+          data-group-key=${key}
+          aria-label=${str().editor.reorderGroupHandle(params.groupLabel(key))}
+          @keydown=${(ev) => {
+        const delta = ev.key === "ArrowUp" ? -1 : ev.key === "ArrowDown" ? 1 : 0;
+        if (!delta) return;
+        ev.preventDefault();
+        ev.stopPropagation();
+        if (delta < 0 && index === 0 || delta > 0 && index === last) return;
+        const root = ev.currentTarget.getRootNode();
+        params.onMoveGroupByKey(key, delta);
+        requestAnimationFrame(() => {
+          root.querySelector(`.sb-drag-handle[data-group-key="${key}"]`)?.focus();
+        });
+      }}
+        >
           <ha-icon icon="mdi:drag-vertical-variant"></ha-icon>
         </div>
       `;
@@ -4030,14 +4221,20 @@ function renderGroupOrderSection(params) {
         ${renderSwitchItem(str().editor.volume, params.volumeEnabled, params.onSetVolume)}
         ${renderSwitchItem(str().editor.channel, params.channelEnabled, params.onSetChannel)}
       `;
-    } else if (key === "dpad" && params.showNumpadSwitch) {
+    } else if (key === "dpad") {
+      const touchpadSwitch = renderSwitchItem(str().editor.touchpad, params.touchpadEnabled, params.onSetTouchpad);
       cells = b2`
         ${renderSwitchItem(
         params.groupLabel(key),
         params.isGroupEnabled(key),
         (val) => params.onSetGroupEnabled(key, val)
       )}
-        ${renderSwitchItem(str().editor.numpad, params.numpadEnabled, params.onSetNumpad)}
+        ${params.showNumpadSwitch ? b2`${renderSwitchItem(str().editor.numpad, params.numpadEnabled, params.onSetNumpad)}<div class="sb-layout-cell-below">${touchpadSwitch}</div>` : touchpadSwitch}
+      `;
+      return b2`
+        <div class="sb-layout-row sb-layout-row-order${params.showNumpadSwitch ? " sb-layout-row-order--three" : ""}">
+          ${cells}${rowTail(key, index)}
+        </div>
       `;
     } else if (key === "media") {
       cells = b2`
@@ -4623,7 +4820,11 @@ var SofabatonRemoteCardEditor = class extends i4 {
       ] : []
     ];
     if (!selectionOptions.some((option) => option.value === selection)) {
-      this._layoutSelection = "default";
+      const deviceId = parseDeviceLayoutKey(selection);
+      selectionOptions.push({
+        value: selection,
+        label: selection === "device:default" ? str().editor.allDevicesOption : deviceId != null ? str().card.deviceFallback(deviceId) : str().card.activityFallback(selection)
+      });
     }
     const isEditorX2 = this._isEditorX2();
     const layoutCfg = layoutConfigForSelection(this._config, this._layoutSelectionKey());
@@ -4741,6 +4942,7 @@ var SofabatonRemoteCardEditor = class extends i4 {
       // Positive integration check: an undetected entity gets no switch.
       showNumpadSwitch: isEditorX2 && (this._isX1sIntegrationForEditor() || this._isHubIntegrationForEditor()),
       numpadEnabled: numpadEnabledForEditor(this._config, this._layoutSelectionKey()),
+      touchpadEnabled: touchpadEnabledForEditor(this._config, this._layoutSelectionKey()),
       isDeviceSelection: isDeviceLayoutKey(this._layoutSelectionKey()),
       shortcutsStrip,
       shortcutsPanel,
@@ -4771,6 +4973,7 @@ var SofabatonRemoteCardEditor = class extends i4 {
       },
       onSetDvr: (v3) => this._updateLayoutConfig(dvrTogglePatch(v3)),
       onSetNumpad: (v3) => this._updateLayoutConfig(numpadTogglePatch(v3)),
+      onSetTouchpad: (v3) => this._updateLayoutConfig(touchpadTogglePatch(v3)),
       onSetGroupEnabled: (key, v3) => {
         const patch = groupEnabledPatch(key, v3);
         if (patch) this._updateLayoutConfig(patch);
@@ -5011,8 +5214,8 @@ function attachPrimaryAction(els, fn, options = {}) {
     (el) => Boolean(el)
   );
   const gate = createPrimaryActionGate();
-  const wrapped = (ev) => {
-    if (!primaryActionGateAllows(gate, ev, Date.now())) return;
+  const wrapped = (ev, gateType = ev.type) => {
+    if (!primaryActionGateAllows(gate, { type: gateType, pointerId: ev.pointerId }, Date.now())) return;
     if (typeof ev.preventDefault === "function") ev.preventDefault();
     if (typeof ev.stopPropagation === "function") ev.stopPropagation();
     if (typeof ev.stopImmediatePropagation === "function")
@@ -5023,21 +5226,34 @@ function attachPrimaryAction(els, fn, options = {}) {
     } catch (e6) {
     }
   };
+  const keyboardClick = (ev) => {
+    if (ev.detail !== 0) return;
+    wrapped(ev, "keyboard");
+  };
+  const keyboardKey = (ev) => {
+    const key = ev.key;
+    if (key !== "Enter" && key !== " ") return;
+    const host = ev.currentTarget;
+    if (ev.target !== host || host?.getAttribute("role") !== "button") return;
+    wrapped(ev, "keyboard");
+  };
   const hasPointer = typeof window !== "undefined" && "PointerEvent" in window;
   for (const el of targets) {
+    el.addEventListener("keydown", keyboardKey);
     if (hasPointer) {
-      el.addEventListener("pointerup", wrapped, {
+      el.addEventListener("pointerup", (ev) => wrapped(ev), {
         capture: true,
         passive: false
       });
+      el.addEventListener("click", keyboardClick);
     } else {
-      el.addEventListener("touchend", wrapped, {
+      el.addEventListener("touchend", (ev) => wrapped(ev), {
         capture: true,
         passive: false
       });
-      el.addEventListener("click", wrapped, { capture: true });
+      el.addEventListener("click", (ev) => wrapped(ev), { capture: true });
     }
-    el.addEventListener("ha-click", wrapped, { capture: true });
+    el.addEventListener("ha-click", (ev) => wrapped(ev), { capture: true });
   }
 }
 var DRAWER_MAX_HEIGHT = 350;
@@ -5209,6 +5425,122 @@ var LongPressTimer = class {
   }
 };
 
+// remote-card/src/sidebar/sidebar-touchpad.ts
+var TOUCHPAD_FACE_STORAGE_KEY = "sofabaton_x1s:sidebar:face";
+function readTouchpadFace() {
+  try {
+    return typeof window !== "undefined" && window.localStorage.getItem(TOUCHPAD_FACE_STORAGE_KEY) === "touch";
+  } catch {
+    return false;
+  }
+}
+function writeTouchpadFace(touch) {
+  try {
+    if (typeof window !== "undefined") window.localStorage.setItem(TOUCHPAD_FACE_STORAGE_KEY, touch ? "touch" : "wheel");
+  } catch {
+  }
+}
+var COARSE_POINTER_QUERY = "(any-pointer: coarse)";
+function deviceHasTouch(signals) {
+  const points = Number(signals.maxTouchPoints);
+  return Number.isFinite(points) && points > 0 || signals.anyCoarsePointer === true;
+}
+var TOUCHPAD_SWIPE_SHARE = 0.1;
+var TOUCHPAD_SWIPE_MIN_PX = 24;
+var TOUCHPAD_SWIPE_MAX_PX = 48;
+function touchpadSwipeThreshold(padSize) {
+  const share = Number.isFinite(padSize) && padSize > 0 ? padSize * TOUCHPAD_SWIPE_SHARE : 0;
+  return Math.min(TOUCHPAD_SWIPE_MAX_PX, Math.max(TOUCHPAD_SWIPE_MIN_PX, share));
+}
+function swipeDirection(dx, dy, threshold) {
+  const ax = Math.abs(dx);
+  const ay = Math.abs(dy);
+  if (Math.max(ax, ay) < threshold) return null;
+  if (ax >= ay) return dx > 0 ? "right" : "left";
+  return dy > 0 ? "down" : "up";
+}
+var TouchpadGesture = class {
+  constructor(handlers, timers = {}) {
+    this.handlers = handlers;
+    this.timers = timers;
+    this.start = null;
+    this.threshold = TOUCHPAD_SWIPE_MIN_PX;
+    this.direction = null;
+    this.repeat = null;
+    this.long = null;
+    this.longFired = false;
+  }
+  /** True from a touch down to its end. */
+  get active() {
+    return this.start != null;
+  }
+  down(at, threshold) {
+    this.stop();
+    this.start = { x: at.x, y: at.y };
+    this.threshold = threshold > 0 ? threshold : TOUCHPAD_SWIPE_MIN_PX;
+    this.direction = null;
+    this.longFired = false;
+    if (this.handlers.hasOkLongPress() && this.handlers.canSend("ok")) {
+      const from = this.start;
+      this.long = new LongPressTimer(() => {
+        this.longFired = true;
+        this.handlers.haptic();
+        this.handlers.onOkLongPress(from);
+      }, this.timers.longPress);
+      this.long.start();
+    }
+  }
+  move(at) {
+    const start = this.start;
+    if (!start || this.direction || this.longFired) return;
+    const direction = swipeDirection(at.x - start.x, at.y - start.y, this.threshold);
+    if (!direction) return;
+    this.direction = direction;
+    this.long?.stop();
+    this.long = null;
+    if (!this.handlers.canSend(direction)) return;
+    const point = { x: at.x, y: at.y };
+    this.handlers.onActiveDirection(direction);
+    this.handlers.haptic();
+    this.handlers.onDirection(direction, point, 0);
+    if (this.handlers.repeats && !this.handlers.repeats(direction)) return;
+    this.repeat = new HoldRepeatTimer((index) => {
+      if (index === 1) this.handlers.haptic();
+      this.handlers.onDirection(direction, point, index);
+    }, this.timers.repeat);
+    this.repeat.start();
+  }
+  /** The touch lifted: a tap is OK unless the touch swiped or long-pressed. */
+  up() {
+    const start = this.start;
+    if (!start) return;
+    const swiped = this.direction != null;
+    const longFired = this.stop();
+    if (swiped || longFired) return;
+    if (!this.handlers.canSend("ok")) return;
+    this.handlers.haptic();
+    this.handlers.onOk(start);
+  }
+  /** The touch was taken away (cancel, lost capture): nothing more is sent. */
+  cancel() {
+    this.stop();
+  }
+  /** Ends the touch and its timers. Returns whether the long press fired. */
+  stop() {
+    const hadTouch = this.start != null;
+    this.repeat?.stop();
+    this.repeat = null;
+    if (this.long?.stop()) this.longFired = true;
+    this.long = null;
+    const longFired = this.longFired;
+    this.start = null;
+    this.direction = null;
+    this.longFired = false;
+    if (hadTouch) this.handlers.onActiveDirection(null);
+    return longFired;
+  }
+};
+
 // remote-card/src/remote-card-state.ts
 function hasOwn(obj, key) {
   return obj != null && Object.prototype.hasOwnProperty.call(obj, key);
@@ -5218,11 +5550,18 @@ function currentActivityIdFromRemote(remoteState) {
   if (activityId != null) return Number(activityId);
   return null;
 }
+function appearanceOf(source) {
+  return {
+    ...Number.isInteger(source?.icon) ? { icon: Number(source.icon) } : {},
+    ...Number.isInteger(source?.color_id) ? { color_id: Number(source.color_id) } : {}
+  };
+}
 function normalizeActivities(source) {
   return (Array.isArray(source) ? source : []).map((activity) => ({
     id: Number(activity?.id),
     name: String(activity?.name ?? ""),
-    state: String(activity?.state ?? "")
+    state: String(activity?.state ?? ""),
+    ...appearanceOf(activity)
   })).filter((activity) => Number.isFinite(activity.id) && activity.name);
 }
 function activitiesFromRemote(remoteState, isHubIntegration, hubActivitiesCache) {
@@ -5238,7 +5577,8 @@ function devicesFromRemote(remoteState) {
   return (Array.isArray(list) ? list : []).map((device) => ({
     id: Number(device?.id),
     name: String(device?.name ?? ""),
-    device_class: device?.device_class != null ? String(device.device_class) : void 0
+    device_class: device?.device_class != null ? String(device.device_class) : void 0,
+    ...appearanceOf(device)
   })).filter((device) => Number.isFinite(device.id) && device.name);
 }
 function deviceNameForId(devices, deviceId) {
@@ -5763,6 +6103,11 @@ var RemoteCardStore = class {
     this._deviceId = null;
     this.deviceKeymaps = {};
     this.deviceKeymapFetching = /* @__PURE__ */ new Set();
+    /** Backoff after the backend could not answer a keymap (CR-F4a-1): without
+     *  it, the render that follows the null answer re-fetched at once, a loop
+     *  paced only by the HTTP round trip while the hub was busy or offline. */
+    this.deviceKeymapRetry = /* @__PURE__ */ new Map();
+    this.deviceKeymapRetryTimer = null;
     this.initialViewApplied = false;
     this.commandFilter = "";
     // Drawer / menu UI state (direction math stays in the element)
@@ -5862,6 +6207,8 @@ var RemoteCardStore = class {
     this.commandPulseTimeout = null;
     this.commandPulseUntil = 0;
     this.activityLoadTimeout = null;
+    if (this.deviceKeymapRetryTimer) clearTimeout(this.deviceKeymapRetryTimer);
+    this.deviceKeymapRetryTimer = null;
   }
   // ---------- update gating ----------
   invalidateFingerprint() {
@@ -5894,6 +6241,9 @@ var RemoteCardStore = class {
       stableJsonSignature(attrs?.assigned_keys),
       stableJsonSignature(attrs?.macro_keys),
       stableJsonSignature(attrs?.favorite_keys),
+      // A binding-only edit changes only this; the keys' long-press arming
+      // is computed at render time from it (CR-F4a-3).
+      stableJsonSignature(attrs?.long_press_keys),
       stableJsonSignature(this._config?.background_override),
       themeName,
       themeMode,
@@ -6111,12 +6461,24 @@ var RemoteCardStore = class {
     if (entry.status === "loading") return false;
     return (entry.version ?? 0) !== this.keymapVersion(deviceId);
   }
+  /** Re-render once the keymap backoff ends, so the fetch is retried even
+   *  when nothing else changes meanwhile. */
+  scheduleKeymapRetry(delayMs) {
+    if (this.deviceKeymapRetryTimer) clearTimeout(this.deviceKeymapRetryTimer);
+    this.deviceKeymapRetryTimer = setTimeout(() => {
+      this.deviceKeymapRetryTimer = null;
+      this.invalidateFingerprint();
+      this.onChange();
+    }, delayMs);
+  }
   async ensureDeviceKeymap(deviceId) {
     const key = String(deviceId);
     if (!this.keymapStale(deviceId)) return;
     const backend = this._backend;
     if (!backend) return;
     if (this.deviceKeymapFetching.has(key)) return;
+    const retry = this.deviceKeymapRetry.get(key);
+    if (retry && Date.now() < retry.at) return;
     const version = this.keymapVersion(deviceId);
     const previous = this.deviceKeymaps[key];
     if (!previous) {
@@ -6126,6 +6488,9 @@ var RemoteCardStore = class {
     try {
       const response = await backend.deviceKeymap(deviceId);
       if (response === null) {
+        const delayMs = Math.min((retry?.delayMs ?? 500) * 2, 3e4);
+        this.deviceKeymapRetry.set(key, { at: Date.now() + delayMs, delayMs });
+        this.scheduleKeymapRetry(delayMs);
         if (!previous) {
           delete this.deviceKeymaps[key];
           this.invalidateFingerprint();
@@ -6133,6 +6498,7 @@ var RemoteCardStore = class {
         }
         return;
       }
+      this.deviceKeymapRetry.delete(key);
       const keymap = response?.keymap;
       if (!keymap) {
         this.deviceKeymaps[key] = {
@@ -6352,6 +6718,17 @@ var RemoteCardStore = class {
         this.onChange();
       }
     }, 6e4);
+  }
+  /**
+   * A control request was refused (the server answers 409/404, HA raises).
+   * The card must not keep waiting for an activity switch that will not
+   * happen; the rejection itself stops here (CR-F4a-7). The server backend
+   * shows it on the host's banner.
+   */
+  controlFailed() {
+    this.pendingActivity = null;
+    this.pendingActivityAt = null;
+    this.stopActivityLoading();
   }
   stopActivityLoading(notify = true) {
     if (!this.activityLoadActive) return;
@@ -6746,7 +7123,7 @@ var RemoteCardStore = class {
     const deviceModeAvailable = this.deviceModeAvailable() && deviceToggleEnabled(layoutConfig);
     const layoutKey = mode === "device" ? deviceLayoutKey(deviceId) : activityId;
     const commands = keymapEntry?.status === "ready" ? this.filterAndSortCommands(keymapEntry.commands) : [];
-    const deviceNotice = mode !== "device" ? "" : keymapEntry?.status === "cache_miss" ? str().card.deviceKeymapMissing : keymapEntry?.status === "error" ? str().card.deviceKeymapError : "";
+    const deviceNotice = mode !== "device" ? "" : keymapEntry?.status === "cache_miss" ? this._backend?.kind === "server" ? str().card.deviceKeymapMissingServer : str().card.deviceKeymapMissing : keymapEntry?.status === "error" ? str().card.deviceKeymapError : "";
     return {
       remote,
       isUnavailable,
@@ -6791,6 +7168,11 @@ var RemoteCardStore = class {
 };
 
 // remote-card/src/remote-card-assist-yaml.ts
+function yamlScalar(value) {
+  const text = String(value ?? "");
+  const plain = text !== "" && text === text.trim() && !/^[-?:,[\]{}#&*!|>'"%@`]/.test(text) && !/: |:$| #/.test(text) && !/^(?:y|yes|n|no|true|false|on|off|null|~)$/i.test(text) && !/^[-+]?(?:\d|\.\d)/.test(text) && !/[\u0000-\u001f]/.test(text);
+  return plain ? text : JSON.stringify(text);
+}
 function automationAssistRemoteYaml(capture, entityId, hubIntegration) {
   if (!capture || !entityId) return "";
   const kind = capture.kind || "button";
@@ -6812,7 +7194,7 @@ function automationAssistRemoteYaml(capture, entityId, hubIntegration) {
       "target:",
       `  entity_id: ${entityId}`,
       "data:",
-      `  activity: ${capture.activityName}`
+      `  activity: ${yamlScalar(capture.activityName)}`
     ].join("\n");
   }
   if (kind === "power") {
@@ -6865,7 +7247,7 @@ function automationAssistButtonYaml(capture, entityId, hubIntegration) {
   const serviceYaml = automationAssistRemoteYaml(capture, entityId, hubIntegration).split("\n").map((line) => `  ${line}`).join("\n");
   return [
     "type: button",
-    `name: ${label}`,
+    `name: ${yamlScalar(label)}`,
     `icon: ${icon}`,
     "tap_action:",
     "  action: perform-action",
@@ -6945,6 +7327,11 @@ var AutomationAssistController = class {
     this.hubMacDetecting = false;
     this.mqttUnsub = null;
     this.mqttTopic = null;
+    // The current subscription, set BEFORE subscribeMessage resolves (HA acks
+    // it a round trip later). A render in that window must not subscribe
+    // again, and a subscription that resolves after being superseded is
+    // cancelled on arrival and never delivers (CR-F4a-2).
+    this.mqttToken = null;
     this.mqttLookupId = 0;
     this.mqttDeviceNames = /* @__PURE__ */ new Map();
     this.mqttDeviceCommands = /* @__PURE__ */ new Map();
@@ -6954,7 +7341,6 @@ var AutomationAssistController = class {
     // Activity-change baseline (drives capture of activity switches)
     this.lastActivityLabel = null;
     this.lastActivityId = null;
-    this.lastPoweredOff = null;
     this.host = host;
   }
   // ---------- session (per-tab, shared across card instances) ----------
@@ -6986,12 +7372,10 @@ var AutomationAssistController = class {
     const currentId = this.host.currentActivityId();
     this.lastActivityLabel = currentLabel;
     this.lastActivityId = Number.isFinite(Number(currentId)) ? Number(currentId) : null;
-    this.lastPoweredOff = isPoweredOffLabel(currentLabel);
   }
   resetActivityBaseline() {
     this.lastActivityLabel = null;
     this.lastActivityId = null;
-    this.lastPoweredOff = null;
   }
   setActive(active) {
     const next = !!active;
@@ -7114,7 +7498,6 @@ var AutomationAssistController = class {
     } else {
       this.lastActivityLabel = current;
       this.lastActivityId = params.activityId;
-      this.lastPoweredOff = isPoweredOffLabel(current);
     }
   }
   // ---------- notification ----------
@@ -7272,21 +7655,29 @@ var AutomationAssistController = class {
     const mac = this.hubMac;
     if (!mac) return;
     const topic = `${mac}/up`;
-    if (this.mqttTopic === topic && this.mqttUnsub) return;
+    if (this.mqttTopic === topic && this.mqttToken) return;
     this.unsubscribeMqtt();
     const hass = this.host.getHass();
     if (!hass?.connection?.subscribeMessage) return;
     this.mqttTopic = topic;
-    hass.connection.subscribeMessage((msg) => this.handleMqtt(msg), {
+    const token = /* @__PURE__ */ Symbol("mqtt-subscription");
+    this.mqttToken = token;
+    hass.connection.subscribeMessage((msg) => {
+      if (this.mqttToken === token) this.handleMqtt(msg);
+    }, {
       type: "mqtt/subscribe",
       topic
     }).then((unsub) => {
-      this.mqttUnsub = unsub;
+      if (this.mqttToken === token) this.mqttUnsub = unsub;
+      else this.safeUnsubscribe(unsub);
     }).catch(() => {
-      this.mqttUnsub = null;
+      if (this.mqttToken !== token) return;
+      this.mqttToken = null;
+      this.mqttTopic = null;
     });
   }
   unsubscribeMqtt() {
+    this.mqttToken = null;
     if (this.mqttUnsub) {
       const unsubscribe = this.mqttUnsub;
       this.mqttUnsub = null;
@@ -8034,7 +8425,9 @@ var SbKeyButton = class extends BaseElement {
     this._labelEl.hidden = !this._label;
     this._control.setAttribute(
       "aria-label",
-      this._accessibilityLabel || this._label || "Remote button"
+      // An unresolved Shortcuts slot has neither; the fallback is localized
+      // like every other name (CR-F4b-11).
+      this._accessibilityLabel || this._label || str().assist.buttonFallback
     );
   }
   connectedCallback() {
@@ -8071,11 +8464,6 @@ var SbKeyButton = class extends BaseElement {
     attachPrimaryAction([this, control], (ev) => this.trigger(ev), {
       fireHaptic: () => this.fireHaptic()
     });
-    control.addEventListener("click", (ev) => {
-      if (ev.detail !== 0 || this._disabled) return;
-      this.fireHaptic();
-      this.trigger(ev);
-    });
   }
   disconnectedCallback() {
     this._hold.stop();
@@ -8087,6 +8475,13 @@ if (!customElements.get("sb-key-button")) {
 }
 
 // remote-card/src/sections/key-groups.ts
+function keyFaceLabel(spec) {
+  return spec.label;
+}
+function keyAccessibleLabel(spec) {
+  if (spec.glyphFace) return str().keys[spec.key] ?? spec.label;
+  return automationAssistLabelForKey(spec.key, spec.color ? spec.key : spec.label);
+}
 var X2_ONLY_KEY_IDS = /* @__PURE__ */ new Set([
   ID.C,
   ID.B,
@@ -8106,6 +8501,9 @@ var DPAD_KEYS = [
   { key: "right", id: ID.RIGHT, cmd: ID.RIGHT, label: "", icon: "mdi:chevron-right", extraClass: "area-right" },
   { key: "down", id: ID.DOWN, cmd: ID.DOWN, label: "", icon: "mdi:chevron-down", extraClass: "area-down" }
 ];
+function dpadKeySpec(key) {
+  return DPAD_KEYS.find((spec) => spec.key === key);
+}
 var NUMPAD_KEYS = [
   { key: "num1", id: ID.NUM_1, cmd: ID.NUM_1, label: "1", icon: "", size: "small" },
   { key: "num2", id: ID.NUM_2, cmd: ID.NUM_2, label: "2", icon: "", size: "small" },
@@ -8118,7 +8516,7 @@ var NUMPAD_KEYS = [
   { key: "num9", id: ID.NUM_9, cmd: ID.NUM_9, label: "9", icon: "", size: "small" },
   { key: "numdash", id: ID.NUM_DASH, cmd: ID.NUM_DASH, label: "-", icon: "", size: "small" },
   { key: "num0", id: ID.NUM_0, cmd: ID.NUM_0, label: "0", icon: "", size: "small" },
-  { key: "numenter", id: ID.NUM_ENTER, cmd: ID.NUM_ENTER, label: "E", icon: "", size: "small" }
+  { key: "numenter", id: ID.NUM_ENTER, cmd: ID.NUM_ENTER, label: "E", icon: "", size: "small", glyphFace: true }
 ];
 var NAV_KEYS = [
   { key: "back", id: ID.BACK, cmd: ID.BACK, label: "", icon: "mdi:arrow-u-left-top" },
@@ -8143,7 +8541,7 @@ var MEDIA_KEYS = [
   { key: "fwd", id: ID.FWD, cmd: ID.FWD, label: "", icon: "mdi:fast-forward", extraClass: "area-fwd" },
   { key: "dvr", id: ID.DVR, cmd: ID.DVR, label: "DVR", icon: "", extraClass: "area-dvr" },
   { key: "pause", id: ID.PAUSE, cmd: ID.PAUSE, label: "", icon: "mdi:pause", extraClass: "area-pause" },
-  { key: "exit", id: ID.EXIT, cmd: ID.EXIT, label: "Exit", icon: "", extraClass: "area-exit" }
+  { key: "exit", id: ID.EXIT, cmd: ID.EXIT, label: "EXIT", icon: "", extraClass: "area-exit" }
 ];
 var COLOR_KEYS = [
   { key: "red", id: ID.RED, cmd: ID.RED, label: "", icon: "", color: "#d32f2f" },
@@ -8163,14 +8561,11 @@ function renderKey(params, spec) {
   if (!shouldShow) return A;
   const enabled = !params.disableAll && (params.editMode || params.isEnabled(spec.id));
   const wrapClassName = spec.color ? "key key--color" : `key key--${spec.size ?? "normal"} ${spec.extraClass ?? ""}`.trim();
-  const accessibleLabel = automationAssistLabelForKey(
-    spec.key,
-    spec.color ? spec.key : spec.label
-  );
+  const accessibleLabel = keyAccessibleLabel(spec);
   return b2`
     <sb-key-button
       class="${wrapClassName}${enabled ? "" : " disabled"}"
-      .label=${spec.label}
+      .label=${keyFaceLabel(spec)}
       .icon=${spec.icon || null}
       .accessibilityLabel=${accessibleLabel}
       .color=${spec.color ?? null}
@@ -8182,9 +8577,40 @@ function renderKey(params, spec) {
     ></sb-key-button>
   `;
 }
-function renderDpad(params, visible, numpad = null) {
+function renderTouchpadFace(params, touchpad, numpadOpen) {
+  const off = (id) => !params.disableAll && !params.editMode && !params.isEnabled(id);
+  const dead = params.disableAll || [ID.UP, ID.DOWN, ID.LEFT, ID.RIGHT, ID.OK].every(off);
+  const hint = (dir, id, icon) => b2`<span class="tp-hint tp-hint--${dir}${off(id) ? " off" : ""}"><ha-icon icon=${icon} aria-hidden="true"></ha-icon></span>`;
+  return b2`
+    <div class="dpad-face dpad-face--touch" ?inert=${!touchpad.showing || numpadOpen}>
+      <div
+        class="dpad-touchpad${dead ? " off" : ""}"
+        ${touchpad.padRef ? n6(touchpad.padRef) : A}
+        tabindex=${dead ? "-1" : "0"}
+        aria-disabled=${dead ? "true" : A}
+        role="application"
+        aria-roledescription=${str().editor.touchpad}
+        aria-label=${touchpad.keyboardHint ? str().sidebar.touchpadKeyboard : str().sidebar.touchpadHelp}
+        title=${touchpad.keyboardHint ? str().sidebar.touchpadKeyboard : A}
+        @pointerdown=${touchpad.onPointerDown}
+        @pointermove=${touchpad.onPointerMove}
+        @pointerup=${touchpad.onPointerUp}
+        @pointercancel=${touchpad.onPointerCancel}
+        @lostpointercapture=${touchpad.onPointerCancel}
+        @keydown=${touchpad.onKeydown}
+        @contextmenu=${(ev) => ev.preventDefault()}
+      >
+        ${hint("up", ID.UP, "mdi:chevron-up")}${hint("down", ID.DOWN, "mdi:chevron-down")}
+        ${hint("left", ID.LEFT, "mdi:chevron-left")}${hint("right", ID.RIGHT, "mdi:chevron-right")}
+        <span class="tp-ok${off(ID.OK) ? " off" : ""}" aria-hidden="true"></span>
+      </div>
+    </div>
+  `;
+}
+function renderDpad(params, visible, numpad = null, touchpad = null) {
   const ready = Boolean(numpad?.available);
-  if (!visible) {
+  const touchOnly = !visible && Boolean(touchpad?.showing);
+  if (!visible && !touchOnly) {
     if (!ready) return A;
     return b2`
       <div class="dpad dpad--numpad-only" ${numpad?.hostRef ? n6(numpad.hostRef) : A}>
@@ -8195,16 +8621,48 @@ function renderDpad(params, visible, numpad = null) {
     `;
   }
   const open = ready && Boolean(numpad?.open);
+  const touchShowing = Boolean(touchpad?.showing);
   const className = [
     "dpad",
     ready ? "dpad--numpad-ready" : "",
-    open ? "dpad--numpad-open" : ""
+    open ? "dpad--numpad-open" : "",
+    touchShowing ? "dpad--touch" : ""
   ].filter(Boolean).join(" ");
+  const onKeydown = (ev) => {
+    if (!open || ev.key !== "Escape") return;
+    ev.preventDefault();
+    ev.stopPropagation();
+    numpad?.onClose?.(true);
+  };
+  const onFocusout = (ev) => {
+    if (!open) return;
+    const next = ev.relatedTarget;
+    if (!next || ev.currentTarget.contains(next)) return;
+    numpad?.onClose?.(false);
+  };
   return b2`
-    <div class=${className} ${numpad?.hostRef ? n6(numpad.hostRef) : A}>
-      <div class="dpad-face dpad-face--keys" ?inert=${open}>
+    <div
+      class=${className}
+      ${numpad?.hostRef ? n6(numpad.hostRef) : A}
+      @keydown=${ready ? onKeydown : null}
+      @focusout=${ready ? onFocusout : null}
+    >
+      <div class="dpad-face dpad-face--keys" ?inert=${open || touchShowing} aria-hidden=${touchShowing ? "true" : A}>
         ${DPAD_KEYS.map((k2) => renderKey(params, k2))}
       </div>
+      ${touchpad && (touchShowing || touchpad.toggle) ? renderTouchpadFace(params, touchpad, open) : A}
+      ${touchpad?.toggle ? b2`
+            <button
+              type="button"
+              class="dpad-touch-toggle"
+              aria-label=${str().editor.touchpad}
+              aria-pressed=${touchShowing ? "true" : "false"}
+              ?inert=${open}
+              @click=${() => touchpad.onToggle()}
+            >
+              <ha-icon icon=${touchShowing ? "mdi:gamepad-circle-outline" : "mdi:gesture-swipe"} aria-hidden="true"></ha-icon>
+            </button>
+          ` : A}
       ${ready ? b2`
             <div class="dpad-face dpad-face--numpad" ?inert=${!open}>
               ${NUMPAD_KEYS.map((k2) => renderKey(params, k2))}
@@ -8688,7 +9146,7 @@ function renderAssistModal(params) {
           </label>
           <a
             class="sb-modal__link"
-            href=${`https://github.com/m3tac0de/sofabaton-virtual-remote/blob/${CARD_VERSION}/docs/automation_triggers.md`}
+            href="https://github.com/m3tac0de/sofabaton-virtual-remote/blob/main/docs/automation_triggers.md"
             target="_blank"
             rel="noopener noreferrer"
           >
@@ -8775,10 +9233,81 @@ var SofabatonRemoteCard = class extends i4 {
     this._loadIndicatorRef = e5();
     this._mfContainerRef = e5();
     this._dpadRef = e5();
+    // The D-pad's touchpad face (sidebar/sidebar-touchpad.ts): the face this
+    // browser chose (shared with the sidebar remote), whether the device takes
+    // touch (the toggle is only offered then), and the gesture in progress.
+    this._touchFace = readTouchpadFace();
+    this._touchCapable = true;
+    this._coarsePointer = null;
+    this._padRef = e5();
+    this._padPointer = null;
+    /** The key gate the D-pad was last rendered with, for the gesture's sends. */
+    this._padKeyGate = { disableAll: true, editMode: false };
+    this._touchpad = new TouchpadGesture({
+      canSend: (target) => this._padCanSend(target),
+      hasOkLongPress: () => this._longPressForSpec(dpadKeySpec("ok")),
+      onDirection: (direction, _at, index) => this._padStep(direction, index),
+      onOk: (at) => this._padTap(at),
+      onOkLongPress: () => this._onKeyPress(dpadKeySpec("ok"), new CustomEvent(LONG_PRESS_EVENT_TYPE)),
+      onActiveDirection: (direction) => {
+        const pad = this._padRef.value;
+        if (!pad) return;
+        if (direction) pad.dataset.dir = direction;
+        else delete pad.dataset.dir;
+      },
+      haptic: () => this._fireEvent("haptic", "light"),
+      repeats: (direction) => longPressEnabledForKey(this._store.config, direction)
+    });
     this._macrosOverlayRef = e5();
     this._favoritesOverlayRef = e5();
     this._commandsOverlayRef = e5();
     this._macroFavoritesRowRef = e5();
+    // ---------- the D-pad's touchpad face ----------
+    this._onPointerChange = () => this._readTouchCapable();
+    this._padDown = (ev) => {
+      if (ev.isPrimary === false || typeof ev.button === "number" && ev.button !== 0) return;
+      if (this._padPointer != null) return;
+      if (!["up", "down", "left", "right", "ok"].some((target) => this._padCanSend(target))) return;
+      const pad = ev.currentTarget;
+      ev.preventDefault();
+      try {
+        pad.setPointerCapture?.(ev.pointerId);
+      } catch {
+      }
+      this._padPointer = ev.pointerId;
+      pad.classList.add("pressed");
+      const rect = pad.getBoundingClientRect();
+      this._touchpad.down({ x: ev.clientX, y: ev.clientY }, touchpadSwipeThreshold(Math.min(rect.width, rect.height)));
+    };
+    this._padMove = (ev) => {
+      if (ev.pointerId === this._padPointer) this._touchpad.move({ x: ev.clientX, y: ev.clientY });
+    };
+    this._padUp = (ev) => {
+      if (ev.pointerId !== this._padPointer) return;
+      this._touchpad.up();
+      this._padPointer = null;
+      this._padRef.value?.classList.remove("pressed");
+    };
+    this._padCancel = (ev) => {
+      if (ev.pointerId !== this._padPointer) return;
+      this._touchpad.cancel();
+      this._padPointer = null;
+      this._padRef.value?.classList.remove("pressed");
+    };
+    /** Arrow keys and Enter / Space on the focused pad. */
+    this._padKeydown = (ev) => {
+      const target = { ArrowUp: "up", ArrowDown: "down", ArrowLeft: "left", ArrowRight: "right", Enter: "ok", " ": "ok" }[ev.key];
+      if (!target) return;
+      ev.preventDefault();
+      if (!this._padCanSend(target)) return;
+      this._fireEvent("haptic", "light");
+      if (target === "ok") {
+        const r6 = ev.currentTarget.getBoundingClientRect();
+        this._padTap({ x: r6.left + r6.width / 2, y: r6.top + r6.height / 2 });
+      } else {
+        this._padStep(target, 0);
+      }
+    };
     this._store = new RemoteCardStore(
       () => this.requestUpdate(),
       {
@@ -8870,6 +9399,9 @@ var SofabatonRemoteCard = class extends i4 {
     super.connectedCallback();
     this._store.connected();
     this._installOutsideCloseHandler();
+    this._coarsePointer = typeof window.matchMedia === "function" ? window.matchMedia(COARSE_POINTER_QUERY) : null;
+    this._coarsePointer?.addEventListener?.("change", this._onPointerChange);
+    this._readTouchCapable();
     if (!this._onResize) {
       this._onResize = () => {
         if (!this._store.activeDrawer) return;
@@ -8894,6 +9426,10 @@ var SofabatonRemoteCard = class extends i4 {
   disconnectedCallback() {
     super.disconnectedCallback();
     this._removeOutsideCloseHandler();
+    this._coarsePointer?.removeEventListener?.("change", this._onPointerChange);
+    this._coarsePointer = null;
+    this._touchpad.cancel();
+    this._padPointer = null;
     if (this._onResize) {
       window.removeEventListener("resize", this._onResize);
       this._onResize = null;
@@ -9052,9 +9588,78 @@ var SofabatonRemoteCard = class extends i4 {
     this._lastSelectedActivityValue = String(value);
     this._lastSelectedActivityAt = now;
     this._fireEvent("haptic", "light");
-    Promise.resolve(this._store.setActivity(value)).catch((err) => {
-      console.error("[sofabaton-virtual-remote] Failed to set activity:", err);
+    this._control(this._store.setActivity(value));
+  }
+  /** Run a control request: a refusal ends any activity wait instead of
+   *  escaping as an unhandled rejection (CR-F4a-7). */
+  /** `onFail` adds a send's own failure mark (a touchpad step's red wave). */
+  _control(request, onFail) {
+    request.catch(() => {
+      this._store.controlFailed();
+      onFail?.();
     });
+  }
+  _readTouchCapable() {
+    const capable = deviceHasTouch({
+      maxTouchPoints: typeof navigator !== "undefined" ? navigator.maxTouchPoints : void 0,
+      anyCoarsePointer: this._coarsePointer?.matches
+    });
+    if (capable === this._touchCapable) return;
+    this._touchCapable = capable;
+    this.requestUpdate();
+  }
+  _toggleTouchFace() {
+    this._touchFace = !this._touchFace;
+    writeTouchpadFace(this._touchFace);
+    this._touchpad.cancel();
+    this._numpadOpen = false;
+    this._fireEvent("haptic", "light");
+    this.requestUpdate();
+  }
+  /** The same gate as the D-pad's keys (renderKey). */
+  _padCanSend(target) {
+    const { disableAll, editMode } = this._padKeyGate;
+    return !disableAll && (editMode || this._store.isEnabled(dpadKeySpec(target).id));
+  }
+  /** A swipe step (index 0) or one of its repeats, sent as the arrow key would be. A
+   *  repeat goes out as index + 1: Key capture records index 0 and 1, and the swipe
+   *  itself is the press, so its first repeat must not record a second one. */
+  _padStep(direction, index) {
+    const ev = index > 0 ? new CustomEvent(HOLD_REPEAT_EVENT_TYPE, { detail: index + 1 }) : void 0;
+    this._padWave(direction);
+    this._onKeyPress(dpadKeySpec(direction), ev, () => this._padWave(direction, true));
+  }
+  _padTap(at) {
+    this._padRing(at);
+    this._onKeyPress(dpadKeySpec("ok"));
+  }
+  /** A step's mark: an arc that leaves the pad's centre towards the swipe's edge. */
+  _padWave(direction, failed = false) {
+    const pad = this._padRef.value;
+    if (!pad) return;
+    const w2 = pad.clientWidth;
+    const h6 = pad.clientHeight;
+    const d3 = Math.min(w2, h6) * 0.5;
+    const along = direction === "left" || direction === "right" ? w2 : h6;
+    const wave = document.createElement("div");
+    wave.className = failed ? "tp-wave err" : "tp-wave";
+    wave.dataset.dir = direction;
+    wave.style.cssText = `left:${w2 / 2 - d3 / 2}px;top:${h6 / 2 - d3 / 2}px;width:${d3}px;height:${d3}px;--sb-wave-travel:${Math.max(0, along / 2 - d3 / 2 - Math.min(w2, h6) * 0.05)}px`;
+    pad.appendChild(wave);
+    wave.addEventListener("animationend", () => wave.remove());
+    setTimeout(() => wave.remove(), 1500);
+  }
+  /** A tap's mark: a ring from the fingertip, as a press. */
+  _padRing(at) {
+    const pad = this._padRef.value;
+    if (!pad) return;
+    const r6 = pad.getBoundingClientRect();
+    const ring = document.createElement("div");
+    ring.className = "tp-ring";
+    ring.style.cssText = `left:${at.x - r6.left - 30}px;top:${at.y - r6.top - 30}px`;
+    pad.appendChild(ring);
+    ring.addEventListener("animationend", () => ring.remove());
+    setTimeout(() => ring.remove(), 1500);
   }
   /**
    * Single stable entry point for the activity/device dropdown. The select's
@@ -9090,6 +9695,20 @@ var SofabatonRemoteCard = class extends i4 {
     this._numpadOpen = true;
     this._fireEvent("haptic", "light");
     this.requestUpdate();
+    void this.updateComplete.then(() => this._focusDpadControl(".dpad-face--numpad .key"));
+  }
+  _closeNumpad(restoreFocus) {
+    if (!this._numpadOpen) return;
+    this._numpadOpen = false;
+    this.requestUpdate();
+    if (restoreFocus) void this.updateComplete.then(() => this._focusDpadControl(".dpad-numpad-toggle"));
+  }
+  // Select by class, never by an internal tag name: the embed renames the
+  // card's elements, and a tag inside a selector string is not rewritten.
+  _focusDpadControl(selector) {
+    const target = this._dpadRef.value?.querySelector(selector);
+    const control = target?.shadowRoot?.querySelector(".sb-key-control") ?? target;
+    control?.focus();
   }
   _handleModeToggle() {
     if (this._editMode) return;
@@ -9352,6 +9971,16 @@ var SofabatonRemoteCard = class extends i4 {
       this._numpadOpen = false;
     }
     this._numpadPageKey = numpadPageKey;
+    const dpadOn = Boolean(layoutConfig.show_dpad);
+    const touchpadOn = touchpadEnabled(layoutConfig);
+    const touchOffered = touchpadOn && (!dpadOn || this._editMode || this._touchCapable);
+    const touchToggle = dpadOn && touchOffered;
+    const touchShowing = touchOffered && (!dpadOn || this._touchFace);
+    if (!touchShowing && this._padPointer != null) {
+      this._touchpad.cancel();
+      this._padPointer = null;
+    }
+    this._padKeyGate = { disableAll, editMode: this._editMode };
     const keyParams = {
       isX2: derived.isX2,
       buttonVisibility: runtimeButtonVisibility({
@@ -9408,7 +10037,7 @@ var SofabatonRemoteCard = class extends i4 {
           icon: model.icon
         });
         store.triggerCommandPulse();
-        void store.sendDrawerItem(itemType, model.commandId, model.deviceId, rawItem);
+        this._control(store.sendDrawerItem(itemType, model.commandId, model.deviceId, rawItem));
       },
       onCustomFavorite: ({ model, rawFavorite }) => {
         if (this._assist.active) {
@@ -9422,7 +10051,7 @@ var SofabatonRemoteCard = class extends i4 {
           return;
         }
         store.triggerCommandPulse();
-        void store.sendCustomFavoriteCommand(model.commandId, model.deviceId);
+        this._control(store.sendCustomFavoriteCommand(model.commandId, model.deviceId));
       }
     };
     const powerVisible = deviceMode && powerButtonEnabled(layoutConfig) && (this._editMode || store.devicePowerConfigured());
@@ -9431,7 +10060,7 @@ var SofabatonRemoteCard = class extends i4 {
       disabled: disableAll,
       label: str().card.powerButton,
       onToggle: () => {
-        void store.toggleDevicePower();
+        this._control(store.toggleDevicePower());
       }
     };
     const shortcutConfigs = deviceMode ? deviceShortcutsFromConfig(store.config, derived.deviceId) : {};
@@ -9551,8 +10180,20 @@ var SofabatonRemoteCard = class extends i4 {
         available: numpadAvailable,
         open: this._numpadOpen,
         hostRef: this._dpadRef,
-        onOpen: () => this._openNumpad()
-      }),
+        onOpen: () => this._openNumpad(),
+        onClose: (restoreFocus) => this._closeNumpad(restoreFocus)
+      }, touchOffered ? {
+        showing: touchShowing,
+        toggle: touchToggle,
+        keyboardHint: !dpadOn && !this._touchCapable,
+        onToggle: () => this._toggleTouchFace(),
+        padRef: this._padRef,
+        onPointerDown: this._padDown,
+        onPointerMove: this._padMove,
+        onPointerUp: this._padUp,
+        onPointerCancel: this._padCancel,
+        onKeydown: this._padKeydown
+      } : null),
       nav: () => renderNavRow(keyParams, Boolean(layoutConfig.show_nav)),
       mid: () => renderMid(keyParams, midEnabled),
       media: () => renderMedia(keyParams, mediaEnabled),
@@ -9611,7 +10252,7 @@ var SofabatonRemoteCard = class extends i4 {
     const scope = store.mode() === "device" ? store.currentDeviceId() : store.commandTarget(spec.id)?.activity_id ?? store.currentActivityId();
     return store.longPressAvailableForButton(spec.id, scope);
   }
-  _onKeyPress(spec, ev) {
+  _onKeyPress(spec, ev, onFail) {
     const deviceMode = this._store.mode() === "device";
     const targetDeviceId = deviceMode ? this._store.currentDeviceId() : this._store.commandTarget(spec.id)?.activity_id ?? this._store.currentActivityId();
     if (isLongPressEvent(ev)) {
@@ -9619,12 +10260,12 @@ var SofabatonRemoteCard = class extends i4 {
         this._assist.setStatus(str().assist.notCaptured);
       }
       this._store.triggerCommandPulse();
-      void this._store.sendLongPress(spec.cmd, targetDeviceId);
+      this._control(this._store.sendLongPress(spec.cmd, targetDeviceId), onFail);
       return;
     }
     if (holdRepeatIndexOf(ev) <= 1) {
       this._assist.recordClick({
-        label: automationAssistLabelForKey(spec.key, spec.color ? spec.key : spec.label),
+        label: keyAccessibleLabel(spec),
         commandId: spec.cmd,
         deviceId: targetDeviceId ?? null,
         commandType: "assigned",
@@ -9634,7 +10275,7 @@ var SofabatonRemoteCard = class extends i4 {
       });
     }
     this._store.triggerCommandPulse();
-    void this._store.sendCommand(spec.cmd, targetDeviceId);
+    this._control(this._store.sendCommand(spec.cmd, targetDeviceId), onFail);
   }
   _onShortcutPress(slot) {
     if (slot.commandId == null) return;
@@ -9650,7 +10291,7 @@ var SofabatonRemoteCard = class extends i4 {
       deviceName: this._store.deviceNameForId(deviceId)
     });
     this._store.triggerCommandPulse();
-    void this._store.sendCommand(slot.commandId, deviceId);
+    this._control(this._store.sendCommand(slot.commandId, deviceId));
   }
   _onCommandItem(command) {
     const deviceId = this._store.currentDeviceId();
@@ -9665,7 +10306,7 @@ var SofabatonRemoteCard = class extends i4 {
       deviceName: this._store.deviceNameForId(deviceId)
     });
     this._store.triggerCommandPulse();
-    void this._store.sendCommand(command.command_id, deviceId);
+    this._control(this._store.sendCommand(command.command_id, deviceId));
   }
   updated(_changed) {
     const themeChanged = this._applyLocalTheme(String(this._store.config?.theme ?? ""));
@@ -9725,6 +10366,9 @@ var REMOTE_CARD_STRINGS_AR = {
     switchToActivityMode: "\u0627\u0644\u062A\u0628\u062F\u064A\u0644 \u0625\u0644\u0649 \u0648\u0636\u0639 \u0627\u0644\u0623\u0646\u0634\u0637\u0629",
     deviceKeymapMissing: `\u0623\u0648\u0627\u0645\u0631 \u0647\u0630\u0627 \u0627\u0644\u062C\u0647\u0627\u0632 \u063A\u064A\u0631 \u0645\u062E\u0632\u0651\u0646\u0629 \u0645\u0624\u0642\u062A\u064B\u0627 \u0628\u0639\u062F. \u062D\u062F\u0650\u0651\u062B \u0627\u0644\u062C\u0647\u0627\u0632 \u0645\u0646 \u062A\u0628\u0648\u064A\u0628 ${isolate("Hub")} \u0641\u064A ${isolate("Sofabaton Control Panel")}\u060C \u062B\u0645 \u0623\u0639\u062F \u062A\u062D\u0645\u064A\u0644 \u0644\u0648\u062D\u0629 \u0627\u0644\u0645\u0639\u0644\u0648\u0645\u0627\u062A.`,
     deviceKeymapError: "\u062A\u0639\u0630\u0651\u0631 \u062A\u062D\u0645\u064A\u0644 \u0623\u0648\u0627\u0645\u0631 \u0647\u0630\u0627 \u0627\u0644\u062C\u0647\u0627\u0632.",
+    deviceKeymapMissingServer: `\u0647\u0630\u0627 \u0627\u0644\u062C\u0647\u0627\u0632 \u063A\u064A\u0631 \u0645\u0648\u062C\u0648\u062F \u0641\u064A \u0643\u062A\u0627\u0644\u0648\u062C ${isolate("Hub")}. \u062D\u062F\u0650\u0651\u062B ${isolate("Hub")} \u0641\u064A \u0644\u0648\u062D\u0629 \u062A\u062D\u0643\u0645 ${SOFABATON}\u060C \u062B\u0645 \u0623\u0639\u062F \u062A\u062D\u0645\u064A\u0644 \u0647\u0630\u0647 \u0627\u0644\u0635\u0641\u062D\u0629.`,
+    serverReadFailed: `\u062A\u0639\u0630\u0651\u0631 \u062A\u062D\u0645\u064A\u0644 \u0628\u064A\u0627\u0646\u0627\u062A ${isolate("Hub")} \u0645\u0646 \u0627\u0644\u062E\u0627\u062F\u0645. \u062A\u062D\u0642\u0651\u0642 \u0645\u0646 \u0627\u0644\u0627\u062A\u0635\u0627\u0644 \u0648\u062D\u0627\u0648\u0644 \u0645\u062C\u062F\u062F\u064B\u0627.`,
+    controlRefused: "\u062A\u0639\u0630\u0651\u0631 \u062A\u0646\u0641\u064A\u0630 \u0627\u0644\u0623\u0645\u0631. \u062D\u0627\u0648\u0644 \u0645\u062C\u062F\u062F\u064B\u0627.",
     poweredOff: "\u0645\u064F\u0637\u0641\u0623",
     defaultLayout: "\u0627\u0644\u062A\u062E\u0637\u064A\u0637 \u0627\u0644\u0627\u0641\u062A\u0631\u0627\u0636\u064A \u0644\u0644\u0623\u0646\u0634\u0637\u0629",
     activityFallback: (id) => `\u0627\u0644\u0646\u0634\u0627\u0637 ${isolate(id)}`,
@@ -9732,9 +10376,60 @@ var REMOTE_CARD_STRINGS_AR = {
     pickerName: `\u062C\u0647\u0627\u0632 \u0627\u0644\u062A\u062D\u0643\u0645 \u0627\u0644\u0627\u0641\u062A\u0631\u0627\u0636\u064A \u0645\u0646 ${SOFABATON}`,
     pickerDescription: `\u062C\u0647\u0627\u0632 \u062A\u062D\u0643\u0645 \u0639\u0646 \u0628\u064F\u0639\u062F \u0642\u0627\u0628\u0644 \u0644\u0644\u062A\u062E\u0635\u064A\u0635 \u0644\u062A\u0643\u0627\u0645\u0644 ${isolate("Sofabaton X1 / X1S / X2")}.`
   },
+  sidebar: {
+    title: "\u062C\u0647\u0627\u0632 \u062A\u062D\u0643\u0645 \u0627\u0641\u062A\u0631\u0627\u0636\u064A",
+    controlPanel: "\u0644\u0648\u062D\u0629 \u0627\u0644\u062A\u062D\u0643\u0645",
+    hubMenu: `\u0627\u062E\u062A\u064A\u0627\u0631 ${isolate("Hub")}`,
+    back: "\u0631\u062C\u0648\u0639",
+    hubReachable: "\u0645\u062A\u0635\u0644",
+    linkMissing: (name) => `\u062A\u0639\u0630\u0651\u0631 \u0627\u0644\u0639\u062B\u0648\u0631 \u0639\u0644\u0649 ${isolate("Hub")} \u0627\u0644\u0645\u062D\u062F\u0651\u062F \u0641\u064A \u0627\u0644\u0631\u0627\u0628\u0637. \u064A\u062A\u0645 \u0627\u0644\u0622\u0646 \u0639\u0631\u0636 ${isolate(name)}.`,
+    hubUnreachable: "\u063A\u064A\u0631 \u0645\u062A\u0635\u0644",
+    noHubs: `\u0644\u0645 \u064A\u062A\u0645 \u0625\u0639\u062F\u0627\u062F \u0623\u064A ${isolate("Hub")} \u0645\u0646 ${SOFABATON} \u0628\u0639\u062F.`,
+    hubUnavailable: `${isolate("Hub")} \u063A\u064A\u0631 \u0645\u062A\u0627\u062D`,
+    remoteUnavailable: `\u062C\u0647\u0627\u0632 \u0627\u0644\u062A\u062D\u0643\u0645 \u0639\u0646 \u0628\u064F\u0639\u062F \u0627\u0644\u062E\u0627\u0635 \u0628\u0647\u0630\u0627 ${isolate("Hub")} \u063A\u064A\u0631 \u0645\u062A\u0627\u062D.`,
+    controlPanelLoadFailed: "\u062A\u0639\u0630\u0651\u0631 \u062A\u062D\u0645\u064A\u0644 \u0644\u0648\u062D\u0629 \u0627\u0644\u062A\u062D\u0643\u0645. \u0623\u0639\u062F \u062A\u062D\u0645\u064A\u0644 \u0627\u0644\u0635\u0641\u062D\u0629 \u0644\u0644\u0645\u062D\u0627\u0648\u0644\u0629 \u0645\u062C\u062F\u062F\u064B\u0627.",
+    activities: "\u0627\u0644\u0623\u0646\u0634\u0637\u0629",
+    devices: "\u0627\u0644\u0623\u062C\u0647\u0632\u0629",
+    allOff: "\u0625\u064A\u0642\u0627\u0641 \u0627\u0644\u0643\u0644",
+    off: "\u0645\u0637\u0641\u0623",
+    modeToggle: "\u0627\u0644\u062A\u0628\u062F\u064A\u0644 \u0628\u064A\u0646 \u0627\u0644\u0623\u0646\u0634\u0637\u0629 \u0648\u0627\u0644\u0623\u062C\u0647\u0632\u0629",
+    numberPad: "\u0644\u0648\u062D\u0629 \u0627\u0644\u0623\u0631\u0642\u0627\u0645",
+    touchpad: "\u0644\u0648\u062D\u0629 \u0627\u0644\u0644\u0645\u0633",
+    touchpadKeyboard: "\u0627\u0633\u062A\u062E\u062F\u0645 \u0645\u0641\u0627\u062A\u064A\u062D \u0627\u0644\u0623\u0633\u0647\u0645 \u0644\u0644\u062A\u0646\u0642\u0644 \u0648\u0645\u0641\u062A\u0627\u062D \u0627\u0644\u0625\u062F\u062E\u0627\u0644 \u0644\u0644\u062A\u0623\u0643\u064A\u062F",
+    touchpadHelp: "\u0644\u0648\u062D\u0629 \u0627\u0644\u0644\u0645\u0633\u060C \u0627\u0633\u062D\u0628 \u0644\u0644\u062A\u0646\u0642\u0644 \u0648\u0627\u0646\u0642\u0631 \u0644\u0644\u062A\u0623\u0643\u064A\u062F",
+    options: "\u062E\u064A\u0627\u0631\u0627\u062A \u062C\u0647\u0627\u0632 \u0627\u0644\u062A\u062D\u0643\u0645",
+    navigation: "\u0627\u0644\u062A\u0646\u0642\u0644",
+    directionPad: "\u0644\u0648\u062D\u0629 \u0627\u0644\u0627\u062A\u062C\u0627\u0647\u0627\u062A",
+    showOnRemote: "\u0625\u0638\u0647\u0627\u0631 \u0639\u0644\u0649 \u062C\u0647\u0627\u0632 \u0627\u0644\u062A\u062D\u0643\u0645",
+    abcButtons: `\u0627\u0644\u0623\u0632\u0631\u0627\u0631 ${isolate("A")} \u0648${isolate("B")} \u0648${isolate("C")}`,
+    dvrExitButtons: `\u0632\u0631\u0651\u0627 ${DVR} \u0648${isolate("EXIT")}`,
+    colorButtons: "\u0623\u0632\u0631\u0627\u0631 \u0627\u0644\u0623\u0644\u0648\u0627\u0646",
+    pullHandle: "\u0641\u062A\u062D \u0627\u0644\u0645\u0641\u0636\u0644\u0627\u062A \u0648\u0648\u062D\u062F\u0627\u062A \u0627\u0644\u0645\u0627\u0643\u0631\u0648",
+    pullHandleCommands: "\u0641\u062A\u062D \u0627\u0644\u0623\u0648\u0627\u0645\u0631",
+    close: "\u0625\u063A\u0644\u0627\u0642",
+    pinToDock: (name) => `\u062A\u062B\u0628\u064A\u062A ${isolate(name)} \u0641\u064A \u0627\u0644\u0634\u0631\u064A\u0637 \u0627\u0644\u0633\u0641\u0644\u064A`,
+    pinnedToDock: (name) => `${isolate(name)}\u060C \u0645\u062B\u0628\u0651\u062A \u0641\u064A \u0627\u0644\u0634\u0631\u064A\u0637 \u0627\u0644\u0633\u0641\u0644\u064A`,
+    dockShortcut: "\u0627\u062E\u062A\u0635\u0627\u0631 \u0627\u0644\u0634\u0631\u064A\u0637 \u0627\u0644\u0633\u0641\u0644\u064A",
+    dockSwap: "\u062A\u0628\u062F\u064A\u0644 \u0627\u0644\u062C\u0627\u0646\u0628",
+    dockOnLeft: "\u0639\u0644\u0649 \u0627\u0644\u064A\u0633\u0627\u0631",
+    dockOnRight: "\u0639\u0644\u0649 \u0627\u0644\u064A\u0645\u064A\u0646",
+    unpin: "\u0625\u0644\u063A\u0627\u0621 \u0627\u0644\u062A\u062B\u0628\u064A\u062A",
+    dockFull: "\u0627\u0644\u0634\u0631\u064A\u0637 \u0627\u0644\u0633\u0641\u0644\u064A \u0645\u0645\u062A\u0644\u0626",
+    dockIcon: "\u0627\u0644\u0623\u064A\u0642\u0648\u0646\u0629",
+    starting: "\u062C\u0627\u0631\u064D \u0627\u0644\u0628\u062F\u0621",
+    poweringOff: "\u062C\u0627\u0631\u064D \u0627\u0644\u0625\u064A\u0642\u0627\u0641",
+    working: "\u062C\u0627\u0631\u064D \u0627\u0644\u0639\u0645\u0644",
+    appConnected: "\u062A\u0637\u0628\u064A\u0642 \u2068Sofabaton\u2069 \u0645\u062A\u0635\u0644",
+    operations: {
+      backup_restore: "\u062C\u0627\u0631\u064D \u0627\u0633\u062A\u0639\u0627\u062F\u0629 \u0627\u0644\u0646\u0633\u062E\u0629 \u0627\u0644\u0627\u062D\u062A\u064A\u0627\u0637\u064A\u0629",
+      cache_refresh: `\u062C\u0627\u0631\u064D \u062A\u062D\u062F\u064A\u062B \u0630\u0627\u0643\u0631\u0629 ${isolate("Hub")} \u0627\u0644\u0645\u0624\u0642\u062A\u0629`,
+      entity_sync: `\u062C\u0627\u0631\u064D \u0627\u0644\u0645\u0632\u0627\u0645\u0646\u0629 \u0645\u0639 ${isolate("Hub")}`,
+      backup_export: "\u062C\u0627\u0631\u064D \u0625\u0646\u0634\u0627\u0621 \u0627\u0644\u0646\u0633\u062E\u0629 \u0627\u0644\u0627\u062D\u062A\u064A\u0627\u0637\u064A\u0629",
+      wifi_deploy: `\u062C\u0627\u0631\u064D \u0645\u0632\u0627\u0645\u0646\u0629 ${isolate("Wifi Commands")}`
+    }
+  },
   assist: {
     label: "\u0627\u0644\u062A\u0642\u0627\u0637 \u0627\u0644\u0623\u0632\u0631\u0627\u0631",
-    start: "\u0628\u062F\u0621",
     waiting: "\u0628\u0627\u0646\u062A\u0638\u0627\u0631 \u0636\u063A\u0637\u0629 \u0632\u0631",
     exitEditMode: "\u063A\u0627\u062F\u0631 \u0648\u0636\u0639 \u0627\u0644\u062A\u062D\u0631\u064A\u0631 \u0644\u0644\u0628\u062F\u0621",
     captured: (label) => `\u062A\u0645 \u0627\u0644\u062A\u0642\u0627\u0637 \u0627\u0644\u0623\u0645\u0631: ${isolate(label)}`,
@@ -9783,18 +10478,8 @@ var REMOTE_CARD_STRINGS_AR = {
       theme: "\u062A\u0637\u0628\u064A\u0642 \u0633\u0645\u0629 \u0639\u0644\u0649 \u0627\u0644\u0628\u0637\u0627\u0642\u0629",
       use_background_override: "\u062A\u062E\u0635\u064A\u0635 \u0644\u0648\u0646 \u0627\u0644\u062E\u0644\u0641\u064A\u0629",
       background_override: "\u0627\u062E\u062A\u064A\u0627\u0631 \u0644\u0648\u0646 \u0627\u0644\u062E\u0644\u0641\u064A\u0629",
-      show_activity: "\u0645\u062D\u062F\u0650\u0651\u062F \u0627\u0644\u0646\u0634\u0627\u0637/\u0627\u0644\u062C\u0647\u0627\u0632",
-      show_dpad: "\u0644\u0648\u062D\u0629 \u0627\u0644\u0627\u062A\u062C\u0627\u0647\u0627\u062A",
-      show_nav: "\u0623\u0632\u0631\u0627\u0631 \u0627\u0644\u0631\u062C\u0648\u0639/\u0627\u0644\u0631\u0626\u064A\u0633\u064A\u0629/\u0627\u0644\u0642\u0627\u0626\u0645\u0629",
-      show_mid: "\u0623\u0632\u0631\u0627\u0631 \u0645\u0633\u062A\u0648\u0649 \u0627\u0644\u0635\u0648\u062A \u0648\u0627\u0644\u0642\u0646\u0648\u0627\u062A",
-      show_media: "\u0627\u0644\u062A\u0634\u063A\u064A\u0644",
-      show_colors: "\u0623\u062D\u0645\u0631\u060C \u0623\u062E\u0636\u0631\u060C \u0623\u0635\u0641\u0631\u060C \u0623\u0632\u0631\u0642",
-      show_abc: `\u0623\u0632\u0631\u0627\u0631 ${ABC}`,
-      show_macros_button: "\u0632\u0631 \u0648\u062D\u062F\u0627\u062A \u0627\u0644\u0645\u0627\u0643\u0631\u0648",
-      show_favorites_button: "\u0632\u0631 \u0627\u0644\u0645\u0641\u0636\u0644\u0627\u062A",
       max_width: "\u0627\u0644\u062D\u062F \u0627\u0644\u0623\u0642\u0635\u0649 \u0644\u0639\u0631\u0636 \u0627\u0644\u0628\u0637\u0627\u0642\u0629 (\u0628\u0643\u0633\u0644)",
-      key_style: "\u0646\u0645\u0637 \u0627\u0644\u0623\u0632\u0631\u0627\u0631",
-      group_order: "\u062A\u0631\u062A\u064A\u0628 \u0627\u0644\u0645\u062C\u0645\u0648\u0639\u0627\u062A"
+      key_style: "\u0646\u0645\u0637 \u0627\u0644\u0623\u0632\u0631\u0627\u0631"
     },
     generalOptionsTitle: "\u0627\u0644\u062E\u064A\u0627\u0631\u0627\u062A \u0627\u0644\u0639\u0627\u0645\u0629",
     keyCapture: "\u0627\u0644\u062A\u0642\u0627\u0637 \u0627\u0644\u0623\u0632\u0631\u0627\u0631",
@@ -9830,6 +10515,9 @@ var REMOTE_CARD_STRINGS_AR = {
     visibleRows: "\u0627\u0644\u0635\u0641\u0648\u0641 \u0627\u0644\u0645\u0631\u0626\u064A\u0629",
     moveGroupUp: (groupLabel2) => `\u0646\u0642\u0644 ${isolate(groupLabel2)} \u0625\u0644\u0649 \u0627\u0644\u0623\u0639\u0644\u0649`,
     moveGroupDown: (groupLabel2) => `\u0646\u0642\u0644 ${isolate(groupLabel2)} \u0625\u0644\u0649 \u0627\u0644\u0623\u0633\u0641\u0644`,
+    fewerVisibleRows: "\u0635\u0641\u0648\u0641 \u0645\u0631\u0626\u064A\u0629 \u0623\u0642\u0644",
+    moreVisibleRows: "\u0635\u0641\u0648\u0641 \u0645\u0631\u0626\u064A\u0629 \u0623\u0643\u062B\u0631",
+    reorderGroupHandle: (groupLabel2) => `\u0625\u0639\u0627\u062F\u0629 \u062A\u0631\u062A\u064A\u0628 ${isolate(groupLabel2)} (\u0645\u0641\u0627\u062A\u064A\u062D \u0627\u0644\u0623\u0633\u0647\u0645)`,
     macros: "\u0648\u062D\u062F\u0627\u062A \u0627\u0644\u0645\u0627\u0643\u0631\u0648",
     favorites: "\u0627\u0644\u0645\u0641\u0636\u0644\u0627\u062A",
     volume: "\u0645\u0633\u062A\u0648\u0649 \u0627\u0644\u0635\u0648\u062A",
@@ -9837,6 +10525,7 @@ var REMOTE_CARD_STRINGS_AR = {
     mediaControls: "\u0627\u0644\u062A\u0634\u063A\u064A\u0644",
     dvr: DVR,
     numpad: "\u0644\u0648\u062D\u0629 \u0627\u0644\u0623\u0631\u0642\u0627\u0645",
+    touchpad: "\u0644\u0648\u062D\u0629 \u0627\u0644\u0644\u0645\u0633",
     resetDefaultLayout: "\u0625\u0639\u0627\u062F\u0629 \u0636\u0628\u0637 \u0627\u0644\u062A\u062E\u0637\u064A\u0637",
     shortcutSlotLeft: "\u0627\u0644\u0627\u062E\u062A\u0635\u0627\u0631 \u0627\u0644\u0623\u064A\u0633\u0631",
     shortcutSlotMiddle: "\u0627\u0644\u0627\u062E\u062A\u0635\u0627\u0631 \u0627\u0644\u0623\u0648\u0633\u0637",
@@ -9885,7 +10574,7 @@ var REMOTE_CARD_STRINGS_AR = {
     guide: "\u062F\u0644\u064A\u0644 \u0627\u0644\u0628\u0631\u0627\u0645\u062C",
     dvr: DVR,
     play: "\u062A\u0634\u063A\u064A\u0644",
-    exit: "\u062E\u0631\u0648\u062C",
+    exit: "EXIT",
     rew: "\u062A\u0631\u062C\u064A\u0639",
     pause: "\u0625\u064A\u0642\u0627\u0641 \u0645\u0624\u0642\u062A",
     fwd: "\u062A\u0642\u062F\u064A\u0645 \u0633\u0631\u064A\u0639",
@@ -9918,11 +10607,14 @@ registerRemoteCardTranslation("en-gb", {
     favoritesTab: "Favourites",
     noFavorites: "No favourites available"
   },
+  sidebar: {
+    pullHandle: "Open favourites and macros",
+    colorButtons: "Colour buttons"
+  },
   editor: {
     fieldLabels: {
       use_background_override: "Customise background colour",
-      background_override: "Select background colour",
-      show_favorites_button: "Favourites button"
+      background_override: "Select background colour"
     },
     favorites: "Favourites",
     macrosFavoritesAsRows: "Macros/Favourites as rows"
@@ -9956,6 +10648,9 @@ var REMOTE_CARD_STRINGS_DE = {
     switchToActivityMode: "In den Aktivit\xE4tsmodus wechseln",
     deviceKeymapMissing: "Die Befehle dieses Ger\xE4ts sind noch nicht im Cache. Aktualisiere das Ger\xE4t im Hub-Tab der Sofabaton-Steuerzentrale und lade danach das Dashboard neu.",
     deviceKeymapError: "Die Befehle dieses Ger\xE4ts konnten nicht geladen werden.",
+    deviceKeymapMissingServer: "Dieses Ger\xE4t ist nicht im Katalog des Hubs. Aktualisiere den Hub in der Sofabaton-Steuerzentrale und lade diese Seite dann neu.",
+    serverReadFailed: "Die Hub-Daten konnten nicht vom Server geladen werden. Pr\xFCfe die Verbindung und versuche es erneut.",
+    controlRefused: "Der Befehl konnte nicht ausgef\xFChrt werden. Versuche es erneut.",
     poweredOff: "Ausgeschaltet",
     defaultLayout: "Standard-Aktivit\xE4tslayout",
     activityFallback: (id) => `Aktivit\xE4t ${id}`,
@@ -9963,9 +10658,60 @@ var REMOTE_CARD_STRINGS_DE = {
     pickerName: "Virtuelle Sofabaton-Fernbedienung",
     pickerDescription: "Eine konfigurierbare Fernbedienung f\xFCr die Sofabaton-X1-, X1S- und X2-Integration."
   },
+  sidebar: {
+    title: "Virtuelle Fernbedienung",
+    controlPanel: "Steuerzentrale",
+    hubMenu: "Hub w\xE4hlen",
+    back: "Zur\xFCck",
+    hubReachable: "Erreichbar",
+    linkMissing: (name) => `Der verlinkte Hub wurde nicht gefunden. ${name} wird angezeigt.`,
+    hubUnreachable: "Nicht erreichbar",
+    noHubs: "Es ist noch kein Sofabaton-Hub eingerichtet.",
+    hubUnavailable: "Hub nicht verf\xFCgbar",
+    remoteUnavailable: "Die Fernsteuerung f\xFCr diesen Hub ist nicht verf\xFCgbar.",
+    controlPanelLoadFailed: "Die Steuerzentrale konnte nicht geladen werden. Lade die Seite neu, um es erneut zu versuchen.",
+    activities: "Aktivit\xE4ten",
+    devices: "Ger\xE4te",
+    allOff: "Alles aus",
+    off: "Aus",
+    modeToggle: "Zwischen Aktivit\xE4ten und Ger\xE4ten wechseln",
+    numberPad: "Ziffernblock",
+    touchpad: "Touchpad",
+    touchpadKeyboard: "Mit den Pfeiltasten navigieren, mit der Eingabetaste best\xE4tigen",
+    touchpadHelp: "Touchpad: wischen zum Bewegen, tippen f\xFCr OK",
+    options: "Optionen der Fernbedienung",
+    navigation: "Navigation",
+    directionPad: "Steuerkreuz",
+    showOnRemote: "Auf der Fernbedienung zeigen",
+    abcButtons: "Tasten A, B und C",
+    dvrExitButtons: "Tasten DVR und EXIT",
+    colorButtons: "Farbtasten",
+    pullHandle: "Favoriten und Makros \xF6ffnen",
+    pullHandleCommands: "Befehle \xF6ffnen",
+    close: "Schlie\xDFen",
+    pinToDock: (name) => `${name} an das Dock anheften`,
+    pinnedToDock: (name) => `${name}, an das Dock angeheftet`,
+    dockShortcut: "Dock-Verkn\xFCpfung",
+    dockSwap: "Seite wechseln",
+    dockOnLeft: "Auf der linken Seite",
+    dockOnRight: "Auf der rechten Seite",
+    unpin: "L\xF6sen",
+    dockFull: "Das Dock ist voll",
+    dockIcon: "Symbol",
+    starting: "Wird gestartet",
+    poweringOff: "Wird ausgeschaltet",
+    working: "Wird ausgef\xFChrt",
+    appConnected: "Die Sofabaton-App ist verbunden",
+    operations: {
+      backup_restore: "Backup wird wiederhergestellt",
+      cache_refresh: "Hub-Cache wird aktualisiert",
+      entity_sync: "Wird mit dem Hub synchronisiert",
+      backup_export: "Backup wird erstellt",
+      wifi_deploy: "Wifi Commands werden synchronisiert"
+    }
+  },
   assist: {
     label: "Tastendr\xFCcke erfassen",
-    start: "Starten",
     waiting: "Warten auf Tastendruck",
     exitEditMode: "Bearbeitungsmodus verlassen, um zu beginnen",
     captured: (label) => `Erfasst: ${label}`,
@@ -10014,18 +10760,8 @@ var REMOTE_CARD_STRINGS_DE = {
       theme: "Theme auf die Karte anwenden",
       use_background_override: "Hintergrundfarbe anpassen",
       background_override: "Hintergrundfarbe ausw\xE4hlen",
-      show_activity: "Aktivit\xE4ts-/Ger\xE4teauswahl",
-      show_dpad: "Steuerkreuz",
-      show_nav: "Zur\xFCck-, Home- und Men\xFC-Tasten",
-      show_mid: "Lautst\xE4rke- und Kanalwippen",
-      show_media: "Wiedergabe",
-      show_colors: "Rot/Gr\xFCn/Gelb/Blau",
-      show_abc: "A/B/C-Tasten",
-      show_macros_button: "Makrotaste",
-      show_favorites_button: "Favoritentaste",
       max_width: "Maximale Kartenbreite (px)",
-      key_style: "Tastenstil",
-      group_order: "Gruppenreihenfolge"
+      key_style: "Tastenstil"
     },
     generalOptionsTitle: "Allgemeine Optionen",
     keyCapture: "Tastendr\xFCcke erfassen",
@@ -10061,6 +10797,9 @@ var REMOTE_CARD_STRINGS_DE = {
     visibleRows: "Sichtbare Zeilen",
     moveGroupUp: (groupLabel2) => `${groupLabel2} nach oben verschieben`,
     moveGroupDown: (groupLabel2) => `${groupLabel2} nach unten verschieben`,
+    fewerVisibleRows: "Weniger sichtbare Zeilen",
+    moreVisibleRows: "Mehr sichtbare Zeilen",
+    reorderGroupHandle: (groupLabel2) => `${groupLabel2} verschieben (Pfeiltasten)`,
     macros: "Makros",
     favorites: "Favoriten",
     volume: "Lautst\xE4rke",
@@ -10068,6 +10807,7 @@ var REMOTE_CARD_STRINGS_DE = {
     mediaControls: "Wiedergabe",
     dvr: "DVR",
     numpad: "Ziffernblock",
+    touchpad: "Touchpad",
     resetDefaultLayout: "Layout zur\xFCcksetzen",
     shortcutSlotLeft: "Linke Verkn\xFCpfung",
     shortcutSlotMiddle: "Mittlere Verkn\xFCpfung",
@@ -10116,7 +10856,7 @@ var REMOTE_CARD_STRINGS_DE = {
     guide: "Guide",
     dvr: "DVR",
     play: "Wiedergabe",
-    exit: "Beenden",
+    exit: "EXIT",
     rew: "Zur\xFCckspulen",
     pause: "Pause",
     fwd: "Vorspulen",
@@ -10166,6 +10906,9 @@ var REMOTE_CARD_STRINGS_ES = {
     switchToActivityMode: "Cambiar al modo de actividad",
     deviceKeymapMissing: "Los comandos de este dispositivo a\xFAn no est\xE1n en cach\xE9. Actualiza el dispositivo en la pesta\xF1a Hub del Panel de control Sofabaton y vuelve a cargar el panel de Home Assistant.",
     deviceKeymapError: "No se pudieron cargar los comandos de este dispositivo.",
+    deviceKeymapMissingServer: "Este dispositivo no est\xE1 en el cat\xE1logo del hub. Actualiza el hub en el panel de control de Sofabaton y vuelve a cargar esta p\xE1gina.",
+    serverReadFailed: "No se pudieron cargar los datos del hub desde el servidor. Comprueba la conexi\xF3n y vuelve a intentarlo.",
+    controlRefused: "No se pudo completar el comando. Vuelve a intentarlo.",
     poweredOff: "Apagado",
     defaultLayout: "Dise\xF1o predeterminado de actividades",
     activityFallback: (id) => `Actividad ${id}`,
@@ -10173,9 +10916,60 @@ var REMOTE_CARD_STRINGS_ES = {
     pickerName: "Mando a distancia virtual Sofabaton",
     pickerDescription: "Un mando a distancia configurable para la integraci\xF3n Sofabaton X1, X1S y X2."
   },
+  sidebar: {
+    title: "Mando virtual",
+    controlPanel: "Panel de control",
+    hubMenu: "Elegir un hub",
+    back: "Atr\xE1s",
+    hubReachable: "Accesible",
+    linkMissing: (name) => `No se ha encontrado el hub del enlace. Se muestra ${name}.`,
+    hubUnreachable: "Inaccesible",
+    noHubs: "Todav\xEDa no hay ning\xFAn hub Sofabaton configurado.",
+    hubUnavailable: "Hub no disponible",
+    remoteUnavailable: "El mando a distancia de este hub no est\xE1 disponible.",
+    controlPanelLoadFailed: "No se pudo cargar el panel de control. Recarga la p\xE1gina para volver a intentarlo.",
+    activities: "Actividades",
+    devices: "Dispositivos",
+    allOff: "Apagar todo",
+    off: "Apagado",
+    modeToggle: "Cambiar entre actividades y dispositivos",
+    numberPad: "Teclado num\xE9rico",
+    touchpad: "Panel t\xE1ctil",
+    touchpadKeyboard: "Usa las flechas para moverte y pulsa Intro para aceptar",
+    touchpadHelp: "Panel t\xE1ctil: desliza para moverte, toca para OK",
+    options: "Opciones del mando",
+    navigation: "Navegaci\xF3n",
+    directionPad: "Control direccional",
+    showOnRemote: "Mostrar en el mando",
+    abcButtons: "Botones A, B y C",
+    dvrExitButtons: "Botones DVR y EXIT",
+    colorButtons: "Botones de colores",
+    pullHandle: "Abrir favoritos y macros",
+    pullHandleCommands: "Abrir comandos",
+    close: "Cerrar",
+    pinToDock: (name) => `Fijar ${name} en el dock`,
+    pinnedToDock: (name) => `${name}, fijado en el dock`,
+    dockShortcut: "Acceso directo del dock",
+    dockSwap: "Cambiar de lado",
+    dockOnLeft: "A la izquierda",
+    dockOnRight: "A la derecha",
+    unpin: "Dejar de fijar",
+    dockFull: "El dock est\xE1 lleno",
+    dockIcon: "Icono",
+    starting: "Iniciando",
+    poweringOff: "Apagando",
+    working: "Procesando",
+    appConnected: "La aplicaci\xF3n Sofabaton est\xE1 conectada",
+    operations: {
+      backup_restore: "Restaurando copia de seguridad",
+      cache_refresh: "Actualizando la cach\xE9 del hub",
+      entity_sync: "Sincronizando con el hub",
+      backup_export: "Creando copia de seguridad",
+      wifi_deploy: "Sincronizando Wifi Commands"
+    }
+  },
   assist: {
     label: "Captura de botones",
-    start: "Iniciar",
     waiting: "Esperando a que se pulse un bot\xF3n",
     exitEditMode: "Sal del modo de edici\xF3n para comenzar",
     captured: (label) => `Capturado: ${label}`,
@@ -10224,18 +11018,8 @@ var REMOTE_CARD_STRINGS_ES = {
       theme: "Aplicar un tema a la tarjeta",
       use_background_override: "Personalizar el color de fondo",
       background_override: "Seleccionar el color de fondo",
-      show_activity: "Selector de actividad/dispositivo",
-      show_dpad: "Control direccional",
-      show_nav: "Botones Atr\xE1s/Inicio/Men\xFA",
-      show_mid: "Controles de volumen y canal",
-      show_media: "Reproducci\xF3n",
-      show_colors: "Rojo/Verde/Amarillo/Azul",
-      show_abc: "Botones A/B/C",
-      show_macros_button: "Bot\xF3n de macros",
-      show_favorites_button: "Bot\xF3n de favoritos",
       max_width: "Ancho m\xE1ximo de la tarjeta (px)",
-      key_style: "Estilo de los botones",
-      group_order: "Orden de los grupos"
+      key_style: "Estilo de los botones"
     },
     generalOptionsTitle: "Opciones generales",
     keyCapture: "Captura de botones",
@@ -10271,6 +11055,9 @@ var REMOTE_CARD_STRINGS_ES = {
     visibleRows: "Filas visibles",
     moveGroupUp: (groupLabel2) => `Mover ${groupLabel2} hacia arriba`,
     moveGroupDown: (groupLabel2) => `Mover ${groupLabel2} hacia abajo`,
+    fewerVisibleRows: "Menos filas visibles",
+    moreVisibleRows: "M\xE1s filas visibles",
+    reorderGroupHandle: (groupLabel2) => `Reordenar ${groupLabel2} (teclas de flecha)`,
     macros: "Macros",
     favorites: "Favoritos",
     volume: "Volumen",
@@ -10278,6 +11065,7 @@ var REMOTE_CARD_STRINGS_ES = {
     mediaControls: "Reproducci\xF3n",
     dvr: "DVR",
     numpad: "Teclado num\xE9rico",
+    touchpad: "Panel t\xE1ctil",
     resetDefaultLayout: "Restablecer dise\xF1o",
     shortcutSlotLeft: "Acceso directo izquierdo",
     shortcutSlotMiddle: "Acceso directo central",
@@ -10326,7 +11114,7 @@ var REMOTE_CARD_STRINGS_ES = {
     guide: "Gu\xEDa",
     dvr: "DVR",
     play: "Reproducir",
-    exit: "Salir",
+    exit: "EXIT",
     rew: "Retroceder",
     pause: "Pausa",
     fwd: "Avance r\xE1pido",
@@ -10376,6 +11164,9 @@ var REMOTE_CARD_STRINGS_FR = {
     switchToActivityMode: "Passer en mode activit\xE9",
     deviceKeymapMissing: "Les commandes de cet appareil ne sont pas encore en cache. Actualisez l\u2019appareil dans l\u2019onglet Hub du Panneau de contr\xF4le Sofabaton, puis rechargez le tableau de bord.",
     deviceKeymapError: "Impossible de charger les commandes de cet appareil.",
+    deviceKeymapMissingServer: "Cet appareil ne figure pas dans le catalogue du hub. Actualisez le hub dans le panneau de contr\xF4le Sofabaton, puis rechargez cette page.",
+    serverReadFailed: "Impossible de charger les donn\xE9es du hub depuis le serveur. V\xE9rifiez la connexion, puis r\xE9essayez.",
+    controlRefused: "La commande n\u2019a pas pu \xEAtre ex\xE9cut\xE9e. R\xE9essayez.",
     poweredOff: "\xC9teinte",
     defaultLayout: "Disposition par d\xE9faut des activit\xE9s",
     activityFallback: (id) => `Activit\xE9 ${id}`,
@@ -10383,9 +11174,60 @@ var REMOTE_CARD_STRINGS_FR = {
     pickerName: "T\xE9l\xE9commande virtuelle Sofabaton",
     pickerDescription: "Une t\xE9l\xE9commande configurable pour l\u2019int\xE9gration Sofabaton X1, X1S et X2."
   },
+  sidebar: {
+    title: "T\xE9l\xE9commande virtuelle",
+    controlPanel: "Panneau de contr\xF4le",
+    hubMenu: "Choisir un hub",
+    back: "Retour",
+    hubReachable: "Joignable",
+    linkMissing: (name) => `Le hub indiqu\xE9 dans le lien est introuvable. Le hub affich\xE9 est ${name}.`,
+    hubUnreachable: "Injoignable",
+    noHubs: "Aucun hub Sofabaton n\u2019est encore configur\xE9.",
+    hubUnavailable: "Hub indisponible",
+    remoteUnavailable: "La t\xE9l\xE9commande de ce hub est indisponible.",
+    controlPanelLoadFailed: "Impossible de charger le panneau de contr\xF4le. Rechargez la page pour r\xE9essayer.",
+    activities: "Activit\xE9s",
+    devices: "Appareils",
+    allOff: "Tout \xE9teindre",
+    off: "\xC9teint",
+    modeToggle: "Basculer entre activit\xE9s et appareils",
+    numberPad: "Pav\xE9 num\xE9rique",
+    touchpad: "Pav\xE9 tactile",
+    touchpadKeyboard: "Utilisez les fl\xE8ches pour naviguer et la touche Entr\xE9e pour valider",
+    touchpadHelp: "Pav\xE9 tactile\xA0: balayez pour vous d\xE9placer, touchez pour OK",
+    options: "Options de la t\xE9l\xE9commande",
+    navigation: "Navigation",
+    directionPad: "Pav\xE9 directionnel",
+    showOnRemote: "Afficher sur la t\xE9l\xE9commande",
+    abcButtons: "Touches A, B et C",
+    dvrExitButtons: "Touches DVR et EXIT",
+    colorButtons: "Touches de couleur",
+    pullHandle: "Ouvrir les favoris et les macros",
+    pullHandleCommands: "Ouvrir les commandes",
+    close: "Fermer",
+    pinToDock: (name) => `\xC9pingler ${name} au dock`,
+    pinnedToDock: (name) => `${name}, \xE9pingl\xE9 au dock`,
+    dockShortcut: "Raccourci du dock",
+    dockSwap: "Changer de c\xF4t\xE9",
+    dockOnLeft: "\xC0 gauche",
+    dockOnRight: "\xC0 droite",
+    unpin: "D\xE9s\xE9pingler",
+    dockFull: "Le dock est plein",
+    dockIcon: "Ic\xF4ne",
+    starting: "D\xE9marrage",
+    poweringOff: "Extinction",
+    working: "Traitement en cours",
+    appConnected: "L\u2019application Sofabaton est connect\xE9e",
+    operations: {
+      backup_restore: "Restauration de la sauvegarde",
+      cache_refresh: "Actualisation du cache du hub",
+      entity_sync: "Synchronisation avec le hub",
+      backup_export: "Cr\xE9ation de la sauvegarde",
+      wifi_deploy: "Synchronisation de Wifi Commands"
+    }
+  },
   assist: {
     label: "Capture de touches",
-    start: "D\xE9marrer",
     waiting: "En attente d\u2019une pression sur une touche",
     exitEditMode: "Quittez le mode d\u2019\xE9dition pour commencer",
     captured: (label) => `Capture\xA0: ${label}`,
@@ -10434,18 +11276,8 @@ var REMOTE_CARD_STRINGS_FR = {
       theme: "Appliquer un th\xE8me \xE0 la carte",
       use_background_override: "Personnaliser la couleur d\u2019arri\xE8re-plan",
       background_override: "S\xE9lectionner la couleur d\u2019arri\xE8re-plan",
-      show_activity: "S\xE9lecteur d\u2019activit\xE9/appareil",
-      show_dpad: "Pav\xE9 directionnel",
-      show_nav: "Touches Retour/Accueil/Menu",
-      show_mid: "Touches de volume et de cha\xEEne",
-      show_media: "Lecture",
-      show_colors: "Rouge/Vert/Jaune/Bleu",
-      show_abc: "Touches A/B/C",
-      show_macros_button: "Bouton des macros",
-      show_favorites_button: "Bouton des favoris",
       max_width: "Largeur maximale de la carte (px)",
-      key_style: "Style des touches",
-      group_order: "Ordre des groupes"
+      key_style: "Style des touches"
     },
     generalOptionsTitle: "Options g\xE9n\xE9rales",
     keyCapture: "Capture de touches",
@@ -10481,6 +11313,9 @@ var REMOTE_CARD_STRINGS_FR = {
     visibleRows: "Lignes visibles",
     moveGroupUp: (groupLabel2) => `D\xE9placer ${groupLabel2} vers le haut`,
     moveGroupDown: (groupLabel2) => `D\xE9placer ${groupLabel2} vers le bas`,
+    fewerVisibleRows: "Moins de lignes visibles",
+    moreVisibleRows: "Plus de lignes visibles",
+    reorderGroupHandle: (groupLabel2) => `R\xE9ordonner ${groupLabel2} (touches fl\xE9ch\xE9es)`,
     macros: "Macros",
     favorites: "Favoris",
     volume: "Volume",
@@ -10488,6 +11323,7 @@ var REMOTE_CARD_STRINGS_FR = {
     mediaControls: "Lecture",
     dvr: "DVR",
     numpad: "Pav\xE9 num\xE9rique",
+    touchpad: "Pav\xE9 tactile",
     resetDefaultLayout: "R\xE9initialiser",
     shortcutSlotLeft: "Raccourci gauche",
     shortcutSlotMiddle: "Raccourci central",
@@ -10536,7 +11372,7 @@ var REMOTE_CARD_STRINGS_FR = {
     guide: "Guide",
     dvr: "DVR",
     play: "Lecture",
-    exit: "Quitter",
+    exit: "EXIT",
     rew: "Retour rapide",
     pause: "Pause",
     fwd: "Avance rapide",
@@ -10585,6 +11421,9 @@ var REMOTE_CARD_STRINGS_NL = {
     switchToActivityMode: "Naar activiteitsmodus schakelen",
     deviceKeymapMissing: "De commando's van dit apparaat zijn nog niet gecachet. Vernieuw het apparaat op het tabblad Hub van het Sofabaton-bedieningspaneel en laad daarna het dashboard opnieuw.",
     deviceKeymapError: "Kan de commando's van dit apparaat niet laden.",
+    deviceKeymapMissingServer: "Dit apparaat staat niet in de catalogus van de hub. Vernieuw de hub in het Sofabaton-bedieningspaneel en laad deze pagina daarna opnieuw.",
+    serverReadFailed: "De hubgegevens konden niet van de server worden geladen. Controleer de verbinding en probeer het opnieuw.",
+    controlRefused: "Het commando kon niet worden uitgevoerd. Probeer het opnieuw.",
     poweredOff: "Uitgeschakeld",
     defaultLayout: "Standaardindeling voor activiteiten",
     activityFallback: (id) => `Activiteit ${id}`,
@@ -10592,9 +11431,60 @@ var REMOTE_CARD_STRINGS_NL = {
     pickerName: "Sofabaton virtuele afstandsbediening",
     pickerDescription: "Een configureerbare afstandsbediening voor de Sofabaton X1-, X1S- en X2-integratie."
   },
+  sidebar: {
+    title: "Virtuele afstandsbediening",
+    controlPanel: "Bedieningspaneel",
+    hubMenu: "Kies een hub",
+    back: "Terug",
+    hubReachable: "Bereikbaar",
+    linkMissing: (name) => `De hub uit de link is niet gevonden. Je ziet nu ${name}.`,
+    hubUnreachable: "Niet bereikbaar",
+    noHubs: "Er is nog geen Sofabaton-hub ingesteld.",
+    hubUnavailable: "Hub niet beschikbaar",
+    remoteUnavailable: "De afstandsbediening voor deze hub is niet beschikbaar.",
+    controlPanelLoadFailed: "Het bedieningspaneel kon niet worden geladen. Laad de pagina opnieuw om het nogmaals te proberen.",
+    activities: "Activiteiten",
+    devices: "Apparaten",
+    allOff: "Alles uit",
+    off: "Uit",
+    modeToggle: "Wisselen tussen activiteiten en apparaten",
+    numberPad: "Cijfertoetsen",
+    touchpad: "Touchpad",
+    touchpadKeyboard: "Gebruik de pijltjestoetsen om te navigeren en Enter om te bevestigen",
+    touchpadHelp: "Touchpad: veeg om te bewegen, tik voor OK",
+    options: "Opties voor de afstandsbediening",
+    navigation: "Navigatie",
+    directionPad: "Richtingsknoppen",
+    showOnRemote: "Tonen op de afstandsbediening",
+    abcButtons: "Knoppen A, B en C",
+    dvrExitButtons: "Knoppen DVR en EXIT",
+    colorButtons: "Kleurknoppen",
+    pullHandle: "Favorieten en macro's openen",
+    pullHandleCommands: "Commando's openen",
+    close: "Sluiten",
+    pinToDock: (name) => `${name} vastzetten in het dock`,
+    pinnedToDock: (name) => `${name}, vastgezet in het dock`,
+    dockShortcut: "Dock-snelkoppeling",
+    dockSwap: "Van kant wisselen",
+    dockOnLeft: "Aan de linkerkant",
+    dockOnRight: "Aan de rechterkant",
+    unpin: "Losmaken",
+    dockFull: "Het dock is vol",
+    dockIcon: "Pictogram",
+    starting: "Wordt gestart",
+    poweringOff: "Wordt uitgeschakeld",
+    working: "Bezig",
+    appConnected: "De Sofabaton-app is verbonden",
+    operations: {
+      backup_restore: "Back-up wordt hersteld",
+      cache_refresh: "Hubcache wordt vernieuwd",
+      entity_sync: "Synchronisatie met hub wordt uitgevoerd",
+      backup_export: "Back-up wordt gemaakt",
+      wifi_deploy: "Wifi Commands worden gesynchroniseerd"
+    }
+  },
   assist: {
     label: "Knopdrukken registreren",
-    start: "Starten",
     waiting: "Wachten op een knopdruk",
     exitEditMode: "Verlaat de bewerkingsmodus om te beginnen",
     captured: (label) => `Vastgelegd: ${label}`,
@@ -10643,18 +11533,8 @@ var REMOTE_CARD_STRINGS_NL = {
       theme: "Pas een thema toe op de kaart",
       use_background_override: "Achtergrondkleur aanpassen",
       background_override: "Kies een achtergrondkleur",
-      show_activity: "Activiteits-/apparaatkiezer",
-      show_dpad: "Richtingsknoppen",
-      show_nav: "Terug/Home/Menu-knoppen",
-      show_mid: "Volume-/kanaalknoppen",
-      show_media: "Afspelen",
-      show_colors: "Rood/groen/geel/blauw",
-      show_abc: "A/B/C-knoppen",
-      show_macros_button: "Macroknop",
-      show_favorites_button: "Favorietenknop",
       max_width: "Maximale kaartbreedte (px)",
-      key_style: "Knopstijl",
-      group_order: "Groepsvolgorde"
+      key_style: "Knopstijl"
     },
     generalOptionsTitle: "Algemene opties",
     keyCapture: "Knopdrukken registreren",
@@ -10690,6 +11570,9 @@ var REMOTE_CARD_STRINGS_NL = {
     visibleRows: "Zichtbare rijen",
     moveGroupUp: (groupLabel2) => `Verplaats ${groupLabel2} omhoog`,
     moveGroupDown: (groupLabel2) => `Verplaats ${groupLabel2} omlaag`,
+    fewerVisibleRows: "Minder zichtbare rijen",
+    moreVisibleRows: "Meer zichtbare rijen",
+    reorderGroupHandle: (groupLabel2) => `${groupLabel2} verplaatsen (pijltjestoetsen)`,
     macros: "Macro's",
     favorites: "Favorieten",
     volume: "Volume",
@@ -10697,6 +11580,7 @@ var REMOTE_CARD_STRINGS_NL = {
     mediaControls: "Afspelen",
     dvr: "DVR",
     numpad: "Cijfertoetsen",
+    touchpad: "Touchpad",
     resetDefaultLayout: "Indeling resetten",
     shortcutSlotLeft: "Linker snelkoppeling",
     shortcutSlotMiddle: "Middelste snelkoppeling",
@@ -10745,7 +11629,7 @@ var REMOTE_CARD_STRINGS_NL = {
     guide: "Gids",
     dvr: "DVR",
     play: "Afspelen",
-    exit: "Afsluiten",
+    exit: "EXIT",
     rew: "Terugspoelen",
     pause: "Pauze",
     fwd: "Vooruitspoelen",
@@ -10794,6 +11678,9 @@ var REMOTE_CARD_STRINGS_ZH_HANS = {
     switchToActivityMode: "\u5207\u6362\u5230\u6D3B\u52A8\u6A21\u5F0F",
     deviceKeymapMissing: "\u6B64\u8BBE\u5907\u7684\u547D\u4EE4\u5C1A\u672A\u7F13\u5B58\u3002\u8BF7\u5728 Sofabaton \u63A7\u5236\u9762\u677F\u7684 Hub \u6807\u7B7E\u9875\u4E2D\u5237\u65B0\u6B64\u8BBE\u5907\uFF0C\u7136\u540E\u91CD\u65B0\u52A0\u8F7D\u4EEA\u8868\u677F\u3002",
     deviceKeymapError: "\u65E0\u6CD5\u52A0\u8F7D\u6B64\u8BBE\u5907\u7684\u547D\u4EE4\u3002",
+    deviceKeymapMissingServer: "\u6B64\u8BBE\u5907\u4E0D\u5728 Hub \u7684\u76EE\u5F55\u4E2D\u3002\u8BF7\u5728 Sofabaton \u63A7\u5236\u9762\u677F\u4E2D\u5237\u65B0 Hub\uFF0C\u7136\u540E\u91CD\u65B0\u52A0\u8F7D\u6B64\u9875\u9762\u3002",
+    serverReadFailed: "\u65E0\u6CD5\u4ECE\u670D\u52A1\u5668\u52A0\u8F7D Hub \u6570\u636E\u3002\u8BF7\u68C0\u67E5\u8FDE\u63A5\u540E\u91CD\u8BD5\u3002",
+    controlRefused: "\u65E0\u6CD5\u5B8C\u6210\u8BE5\u547D\u4EE4\u3002\u8BF7\u91CD\u8BD5\u3002",
     poweredOff: "\u5DF2\u5173\u673A",
     defaultLayout: "\u9ED8\u8BA4\u6D3B\u52A8\u5E03\u5C40",
     activityFallback: (id) => `\u6D3B\u52A8 ${id}`,
@@ -10801,9 +11688,60 @@ var REMOTE_CARD_STRINGS_ZH_HANS = {
     pickerName: "Sofabaton \u865A\u62DF\u9065\u63A7\u5668",
     pickerDescription: "\u9002\u7528\u4E8E Sofabaton X1\u3001X1S \u548C X2 \u96C6\u6210\u7684\u53EF\u914D\u7F6E\u9065\u63A7\u5668\u3002"
   },
+  sidebar: {
+    title: "\u865A\u62DF\u9065\u63A7\u5668",
+    controlPanel: "\u63A7\u5236\u9762\u677F",
+    hubMenu: "\u9009\u62E9 Hub",
+    back: "\u8FD4\u56DE",
+    hubReachable: "\u53EF\u8FDE\u63A5",
+    linkMissing: (name) => `\u627E\u4E0D\u5230\u94FE\u63A5\u6307\u5B9A\u7684 Hub\u3002\u5F53\u524D\u663E\u793A\u7684\u662F ${name}\u3002`,
+    hubUnreachable: "\u65E0\u6CD5\u8FDE\u63A5",
+    noHubs: "\u5C1A\u672A\u8BBE\u7F6E\u4EFB\u4F55 Sofabaton Hub\u3002",
+    hubUnavailable: "Hub \u4E0D\u53EF\u7528",
+    remoteUnavailable: "\u6B64 Hub \u7684\u9065\u63A7\u5B9E\u4F53\u4E0D\u53EF\u7528\u3002",
+    controlPanelLoadFailed: "\u65E0\u6CD5\u52A0\u8F7D\u63A7\u5236\u9762\u677F\u3002\u8BF7\u91CD\u65B0\u52A0\u8F7D\u9875\u9762\u540E\u91CD\u8BD5\u3002",
+    activities: "\u6D3B\u52A8",
+    devices: "\u8BBE\u5907",
+    allOff: "\u5168\u90E8\u5173\u95ED",
+    off: "\u5173\u95ED",
+    modeToggle: "\u5728\u6D3B\u52A8\u548C\u8BBE\u5907\u4E4B\u95F4\u5207\u6362",
+    numberPad: "\u6570\u5B57\u952E\u76D8",
+    touchpad: "\u89E6\u63A7\u677F",
+    touchpadKeyboard: "\u4F7F\u7528\u65B9\u5411\u952E\u79FB\u52A8\uFF0C\u6309\u56DE\u8F66\u952E\u786E\u5B9A",
+    touchpadHelp: "\u89E6\u63A7\u677F\uFF1A\u6ED1\u52A8\u79FB\u52A8\uFF0C\u8F7B\u70B9\u786E\u5B9A",
+    options: "\u9065\u63A7\u5668\u9009\u9879",
+    navigation: "\u5BFC\u822A",
+    directionPad: "\u65B9\u5411\u952E",
+    showOnRemote: "\u5728\u9065\u63A7\u5668\u4E0A\u663E\u793A",
+    abcButtons: "A\u3001B\u3001C \u6309\u952E",
+    dvrExitButtons: "DVR \u548C EXIT \u6309\u952E",
+    colorButtons: "\u5F69\u8272\u6309\u952E",
+    pullHandle: "\u6253\u5F00\u6536\u85CF\u548C\u5B8F",
+    pullHandleCommands: "\u6253\u5F00\u547D\u4EE4",
+    close: "\u5173\u95ED",
+    pinToDock: (name) => `\u5C06 ${name} \u56FA\u5B9A\u5230\u5E95\u680F`,
+    pinnedToDock: (name) => `${name}\uFF0C\u5DF2\u56FA\u5B9A\u5230\u5E95\u680F`,
+    dockShortcut: "\u5E95\u680F\u5FEB\u6377\u6309\u952E",
+    dockSwap: "\u5DE6\u53F3\u4E92\u6362",
+    dockOnLeft: "\u5728\u5DE6\u4FA7",
+    dockOnRight: "\u5728\u53F3\u4FA7",
+    unpin: "\u53D6\u6D88\u56FA\u5B9A",
+    dockFull: "\u5E95\u680F\u5DF2\u6EE1",
+    dockIcon: "\u56FE\u6807",
+    starting: "\u6B63\u5728\u542F\u52A8",
+    poweringOff: "\u6B63\u5728\u5173\u95ED",
+    working: "\u6B63\u5728\u5904\u7406",
+    appConnected: "Sofabaton \u5E94\u7528\u5DF2\u8FDE\u63A5",
+    operations: {
+      backup_restore: "\u6B63\u5728\u6062\u590D\u5907\u4EFD",
+      cache_refresh: "\u6B63\u5728\u5237\u65B0 Hub \u7F13\u5B58",
+      entity_sync: "\u6B63\u5728\u4E0E Hub \u540C\u6B65",
+      backup_export: "\u6B63\u5728\u521B\u5EFA\u5907\u4EFD",
+      wifi_deploy: "\u6B63\u5728\u540C\u6B65 Wifi Commands"
+    }
+  },
   assist: {
     label: "\u6309\u952E\u6355\u83B7",
-    start: "\u5F00\u59CB",
     waiting: "\u7B49\u5F85\u6309\u952E",
     exitEditMode: "\u9000\u51FA\u7F16\u8F91\u6A21\u5F0F\u540E\u5373\u53EF\u5F00\u59CB",
     captured: (label) => `\u5DF2\u6355\u83B7\uFF1A${label}`,
@@ -10852,18 +11790,8 @@ var REMOTE_CARD_STRINGS_ZH_HANS = {
       theme: "\u4E3A\u5361\u7247\u5E94\u7528\u4E3B\u9898",
       use_background_override: "\u81EA\u5B9A\u4E49\u80CC\u666F\u989C\u8272",
       background_override: "\u9009\u62E9\u80CC\u666F\u989C\u8272",
-      show_activity: "\u6D3B\u52A8/\u8BBE\u5907\u9009\u62E9\u5668",
-      show_dpad: "\u65B9\u5411\u952E",
-      show_nav: "\u8FD4\u56DE/\u4E3B\u9875/\u83DC\u5355\u952E",
-      show_mid: "\u97F3\u91CF/\u9891\u9053\u8C03\u8282\u952E",
-      show_media: "\u64AD\u653E",
-      show_colors: "\u7EA2/\u7EFF/\u9EC4/\u84DD",
-      show_abc: "A/B/C \u6309\u952E",
-      show_macros_button: "\u5B8F\u6309\u94AE",
-      show_favorites_button: "\u6536\u85CF\u6309\u94AE",
       max_width: "\u5361\u7247\u6700\u5927\u5BBD\u5EA6\uFF08px\uFF09",
-      key_style: "\u6309\u952E\u6837\u5F0F",
-      group_order: "\u5206\u7EC4\u987A\u5E8F"
+      key_style: "\u6309\u952E\u6837\u5F0F"
     },
     generalOptionsTitle: "\u5E38\u89C4\u9009\u9879",
     keyCapture: "\u6309\u952E\u6355\u83B7",
@@ -10899,6 +11827,9 @@ var REMOTE_CARD_STRINGS_ZH_HANS = {
     visibleRows: "\u53EF\u89C1\u884C",
     moveGroupUp: (groupLabel2) => `\u5C06${groupLabel2}\u4E0A\u79FB`,
     moveGroupDown: (groupLabel2) => `\u5C06${groupLabel2}\u4E0B\u79FB`,
+    fewerVisibleRows: "\u51CF\u5C11\u53EF\u89C1\u884C\u6570",
+    moreVisibleRows: "\u589E\u52A0\u53EF\u89C1\u884C\u6570",
+    reorderGroupHandle: (groupLabel2) => `\u8C03\u6574${groupLabel2}\u7684\u987A\u5E8F\uFF08\u65B9\u5411\u952E\uFF09`,
     macros: "\u5B8F",
     favorites: "\u6536\u85CF",
     volume: "\u97F3\u91CF",
@@ -10906,6 +11837,7 @@ var REMOTE_CARD_STRINGS_ZH_HANS = {
     mediaControls: "\u64AD\u653E",
     dvr: "DVR",
     numpad: "\u6570\u5B57\u952E\u76D8",
+    touchpad: "\u89E6\u63A7\u677F",
     resetDefaultLayout: "\u91CD\u7F6E\u5E03\u5C40",
     shortcutSlotLeft: "\u5DE6\u4FA7\u5FEB\u6377\u6309\u952E",
     shortcutSlotMiddle: "\u4E2D\u95F4\u5FEB\u6377\u6309\u952E",
@@ -10954,7 +11886,7 @@ var REMOTE_CARD_STRINGS_ZH_HANS = {
     guide: "\u8282\u76EE\u6307\u5357",
     dvr: "DVR",
     play: "\u64AD\u653E",
-    exit: "\u9000\u51FA",
+    exit: "EXIT",
     rew: "\u5FEB\u9000",
     pause: "\u6682\u505C",
     fwd: "\u5FEB\u8FDB",
@@ -10976,7 +11908,7 @@ var REMOTE_CARD_STRINGS_ZH_HANS = {
     num8: "8",
     num9: "9",
     numdash: "-",
-    numenter: "\u786E\u5B9A"
+    numenter: "\u786E\u8BA4 (E)"
   }
 };
 registerRemoteCardTranslation("zh-hans", REMOTE_CARD_STRINGS_ZH_HANS);
@@ -10991,8 +11923,14 @@ win.customCards = win.customCards || [];
 if (!win.customCards.some((c7) => c7.type === TYPE)) {
   win.customCards.push({
     type: TYPE,
-    name: str().card.pickerName,
-    description: str().card.pickerDescription,
+    // Getters, so the picker shows the active language rather than the
+    // English the module saw at load time (CR-X7-2).
+    get name() {
+      return str().card.pickerName;
+    },
+    get description() {
+      return str().card.pickerDescription;
+    },
     // Card picker (HA 2026.6+): recommend this card for Sofabaton remote
     // entities, which is exactly what it binds to.
     getEntitySuggestion: (hass, entityId) => {
