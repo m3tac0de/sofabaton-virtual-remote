@@ -12,13 +12,13 @@ A highly customizable virtual remote for your lovelace dashboard. It works with 
 
 ## ⚠️ Before installing
 
-**This card does not work standalone**, it is a frontend component only. It is dependent on an `integration` that communicates with the hub, via Home Assistant's backend.
-You will need to have that integration installed and working, before you can use this card.
+> [!IMPORTANT]
+> **Using the Sofabaton X integration? Then don't install this card.** Sofabaton X already includes the Virtual Remote and updates it with each integration release. Just add **Sofabaton Virtual Remote** from the dashboard card picker. A separately installed copy replaces the included card and stops updating with the integration.
 
-Use **Marketplace** on Home Assistant 2026.11 or newer, or **HACS** on older supported versions. The repository buttons below work with both. Choose an integration:
+The card only draws the remote; an integration does the talking to the hub through Home Assistant. That integration has to be installed and working before you can use the card. Use **Marketplace** on Home Assistant 2026.11 or newer, or **HACS** on older supported versions. The repository buttons below work with both.
 
-- **[X1, X1S, X2]** Install and configure the **Sofabaton X** integration via [Marketplace / HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=m3tac0de&repository=home-assistant-sofabaton-x1s&category=integration) or [`Github`](https://github.com/m3tac0de/home-assistant-sofabaton-x1s).
-- **[X2]** Install and configure the **Official Sofabaton Hub** integration via [Marketplace / HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=yomonpet&repository=ha-sofabaton-hub&category=integration) or [`Github`](https://github.com/yomonpet/ha-sofabaton-hub).
+- **[X1, X1S, X2]** The **Sofabaton X** integration includes this card. Install and configure it via [Marketplace / HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=m3tac0de&repository=home-assistant-sofabaton-x1s&category=integration) or [`Github`](https://github.com/m3tac0de/home-assistant-sofabaton-x1s), and there is nothing else to install.
+- **[X2]** The **Official Sofabaton Hub** integration does not include the card. Install and configure it via [Marketplace / HACS](https://my.home-assistant.io/redirect/hacs_repository/?owner=yomonpet&repository=ha-sofabaton-hub&category=integration) or [`Github`](https://github.com/yomonpet/ha-sofabaton-hub), then install this card as described under [Installation](#-installation).
 
 Activity mode (including the X2 number pad), card styling, and hold-to-repeat work with both integrations. Device mode, per-device shortcuts, device power control, and configured hub long-press assignments require the **Sofabaton X integration 0.6.7 or newer** with **Persistent Cache** enabled.
 
@@ -28,7 +28,7 @@ Activity mode (including the X2 number pad), card styling, and hold-to-repeat wo
 - **Works with all Sofabaton hubs**: Compatible with the Sofabaton X1, X1S, and X2 hubs.
 - **Theming friendly**: Use flat, tinted, elevated, or glossy buttons, optionally add accent-tinted group panels, and follow your dashboard theme or apply a different theme to the card.
 - **Custom Layouts**: Show only the button groups you need (Direction Pad, Volume, etc.), and create layouts per Activity or device.
-- **Touchpad**: On a touchscreen, switch the Direction Pad to a touchpad: swipe to move one step, tap anywhere for OK. With the Direction Pad switched off, the touchpad stands alone on any device. See [Touchpad](#touchpad).
+- **Touchpad**: Swipe to move one step, tap anywhere for OK. On a touchscreen, a button in the Direction Pad's corner switches between the two. Turn the Direction Pad off to show only the touchpad; it then also works on a computer, with the mouse or the arrow keys. See [Touchpad](#touchpad).
 - **Device mode** _(Sofabaton X integration only)_: Control any device configured on the hub using its button bindings, complete searchable command list, up to three custom shortcuts, and configured Power control. Device mode works independently of Activities. See [`docs/device_mode.md`](https://github.com/m3tac0de/sofabaton-virtual-remote/blob/main/docs/device_mode.md).
 - **Long-press support** _(Sofabaton X integration only)_: Hold a supported button for 500 ms to send the long-press assignment configured on the hub. This works automatically when Persistent Cache is enabled.
 - **Hold-to-repeat**: Hold a selected Volume, Channel, or Direction Pad button to send its command repeatedly, as on the physical remote. This is off by default, and you can choose which button groups take part.
@@ -46,32 +46,37 @@ Activity mode (including the X2 number pad), card styling, and hold-to-repeat wo
 
 ### Included with Sofabaton X
 
-The **Sofabaton X** integration includes and registers the card automatically, there is no need to install it separately. You can add it from the dashboard card picker without installing a separate frontend plugin.
+The **Sofabaton X** integration includes the card, sets it up for you and updates it with each integration release. Don't install the card separately: add it straight from the dashboard card picker.
 
-If you install the card separately through Marketplace or HACS, restart Home Assistant so the integration stops registering its bundled copy, then reload your browser. Update the separate card through Marketplace or HACS to receive new card features; updating the integration alone does not update that copy.
+**Installed the card separately in the past?** Remove that copy, so the card from the integration takes over again:
 
-Users of the **Official Sofabaton Hub** integration need the separate card installation below.
+1. Open **Settings → Marketplace** (or **HACS** on Home Assistant 2026.10 or older), find **Sofabaton Virtual Remote** and remove it.
+2. Restart Home Assistant, then reload your browser.
 
-### Separate installation via Marketplace (Home Assistant 2026.11 or newer)
+Your dashboards keep working, because the included card has the same name and reads the same settings. If you added the card by hand, delete its `/local/sofabaton-virtual-remote.js` dashboard resource and the file in `<config>/www/` instead.
+
+### Official Sofabaton Hub: install the card
+
+The **Official Sofabaton Hub** integration does not include the card, so you install it yourself in one of these ways.
+
+#### Marketplace (Home Assistant 2026.11 or newer)
 
 1. Go to **Settings → Marketplace**. Accept the Marketplace notice if this is your first visit.
 2. Search for **Sofabaton Virtual Remote**, open its page, and select **Install**.
 3. Review the version and confirm **Install**.
 4. If Home Assistant asks for a restart, restart first. Reload your browser, then add **Sofabaton Virtual Remote** from the dashboard card picker.
 
-If you use **Sofabaton X**, also follow the restart instructions under [Included with Sofabaton X](#included-with-sofabaton-x) to switch from its bundled card.
-
 Marketplace normally registers the dashboard resource automatically. If you manage resources in YAML, add the JavaScript module URL shown in the install dialog. New Marketplace resource URLs use `/local/community/`; existing `/hacsfiles/` URLs remain compatible, but follow any repair asking you to update a YAML resource URL. If your Home Assistant configuration had no `www` folder at startup, Marketplace asks for a restart before the resource can be served.
 
-### Separate installation via HACS (Home Assistant 2026.10 or older)
+#### HACS (Home Assistant 2026.10 or older)
 
 1. Open **HACS** in Home Assistant.
 2. Search for **Sofabaton Virtual Remote** and select **Download**.
-3. Reload your browser, then add the card from the dashboard card picker. If you use **Sofabaton X**, restart Home Assistant first as described above.
+3. Reload your browser, then add the card from the dashboard card picker.
 
 When upgrading Home Assistant to 2026.11, HACS installations migrate to Marketplace automatically. You do not need to reinstall the card.
 
-### Manual Installation
+#### Manual installation
 
 1. Download the `sofabaton-virtual-remote.js` from the [latest release](https://github.com/m3tac0de/sofabaton-virtual-remote/releases/latest).
 2. Upload it to your `<config>/www/` directory.
@@ -135,7 +140,7 @@ Device layouts are independent and use `device_mode.layouts`; they do not inheri
 | `show_activity` | boolean | Show the Activity selector row. Hiding it also hides the mode switch in that row. | `true` |
 | `show_device_toggle` | boolean | Show the Activity/Device mode switch when Device mode is available. Hiding the switch does not disable Device mode; use `device_mode.enabled` for that. | `true` |
 | `show_dpad` | boolean | Show the Direction Pad. An available number pad, and the touchpad, can remain visible with this off. | `true` |
-| `show_touchpad` | boolean | Offer the Direction Pad's touchpad. With `show_dpad` on, a device with a touchscreen gets a toggle in the Direction Pad's corner; with `show_dpad` off, the touchpad takes the Direction Pad's place on any device. See [Touchpad](#touchpad). | `true` |
+| `show_touchpad` | boolean | Offer the Direction Pad's touchpad. With `show_dpad` on, a device with a touchscreen gets a toggle in the Direction Pad's corner; with `show_dpad` off, the card shows only the touchpad, which also works on a computer with the mouse or the arrow keys. See [Touchpad](#touchpad). | `true` |
 | `show_numpad` | boolean | Allow the X2 number pad when at least one numeric key is assigned. Open it with the dialpad button in the Direction Pad's corner. | `true` |
 | `show_nav` | boolean | Show Back, Home, and Menu. | `true` |
 | `show_volume` | boolean | Show Volume Up/Down and Mute. | `true` |
@@ -204,7 +209,7 @@ A short tap sends the normal command. Holding an assigned button for 500 ms send
 The Direction Pad can switch to a touchpad, for use without looking at your phone. In the layout editor, the Direction pad row has a **Touchpad** switch for Activity and device layouts (`show_touchpad`), on by default.
 
 - With the Direction Pad and the Touchpad both switched on, a device with a touchscreen gets a toggle in the Direction Pad's corner. The choice is remembered in that browser, and shared with the Sofabaton X sidebar remote. Devices without a touchscreen keep the Direction Pad.
-- With the Direction Pad switched off and the Touchpad on, the touchpad stands alone on any device: a mouse drags and clicks it, and when it has focus the arrow keys move and Enter is OK.
+- With the Direction Pad switched off and the Touchpad on, the card shows only the touchpad, also on a computer without a touchscreen. There you drag across it with the mouse and click for OK. Once you have clicked it or reached it with the Tab key, the arrow keys move and Enter is OK.
 
 On the touchpad, a swipe moves one step in its direction and shows a wave towards that edge, and a tap anywhere on it is OK. Holding at the end of a swipe repeats that step when [hold-to-repeat](#card-wide-options) covers the Direction Pad. When OK has a long-press assignment, holding still runs it, following the card's long-press support. A held swipe counts as one press in Key capture. While nothing can be sent, for example when the Activity is off, the touchpad is disabled like the Direction Pad's keys. On an X2, the number pad still opens over the touchpad.
 
